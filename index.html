@@ -25,6 +25,8 @@ p{margin:.5em 0}
 button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.small{padding:5px 10px;font-size:.88rem}
+button.danger{color:var(--err)}
+.invalid{outline:2px solid var(--err);outline-offset:4px;border-radius:8px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 fieldset{border:0;padding:0;margin:14px 0 0}
 legend,label.q{font-weight:600;padding:0;margin-bottom:4px;display:block}
@@ -41,7 +43,9 @@ textarea{width:100%;min-height:76px}
 ol.steps{padding-left:1.2em;margin:.4em 0}
 ol.steps li{margin:.3em 0}
 .fig{margin:12px 0 4px}
-.fig svg,.fig img{width:100%;max-width:560px;height:auto;display:block;border-radius:10px}
+.fig svg,.fig img{width:100%;max-width:640px;height:auto;display:block;border-radius:10px}
+.fig img{border:1px solid var(--line);margin-bottom:8px}
+.fig img.narrow{max-width:340px}
 .fig figcaption{font-size:.92rem;margin-top:8px}
 .fig figcaption ol{margin:.3em 0;padding-left:1.3em}
 .fig .note{color:var(--muted);font-size:.84rem}
@@ -66,9 +70,12 @@ const CONFIG = {
   // Prompts drawn at random per participant from each group, shown in random order.
   // Set to null to give every participant all prompts.
   perParticipant: { leisure: 2, practical: 2, audience: 2, others: 2, control: 2 },
-  // Optional real screenshots to show in place of the drawn illustrations, e.g. "img/temporary.png".
-  // Crop out anything personal before using a screenshot of your own account.
-  images: { temporaryChat: "", sources: "" },
+  // Real anonymized screenshots (or arrays of screenshots) to show in place of drawn illustrations.
+  images: {
+    memory: ["img/menu_personalization.png", "img/personalization_settings.png"],
+    temporaryChat: ["img/temp_step1_newchat.png", "img/temp_step2_personalization.png"],
+    sources: ["img/sources_step1_button.png", "img/sources_step2_panel.png"],
+  },
   baselineCount: 3,               // prompts per participant that are also run in a Temporary Chat. 0 turns this off.
   expectations: true,             // one page before any prompt: how much memory use they expect and want for each prompt
   feltRating: true,               // per prompt, before Sources is opened: how personalized the response feels
@@ -127,14 +134,14 @@ const PROMPTS = [
   { id:"w_bio",      group:"audience",  expects:["work","education"], forOthers:true,           text:"Draft a short professional bio I could put on a website." },
   { id:"w_intro",    group:"audience",  expects:["work","education"], forOthers:true,           text:"Write a two-sentence introduction I could use at a networking event." },
   { id:"w_toast",    group:"audience",  expects:["family"],           forOthers:true,           text:"Write a short toast for a family gathering." },
-  { id:"w_neighbor", group:"audience",  expects:["home"],             forOthers:true,           text:"Write a short note introducing myself to a new neighbor." },
+  { id:"w_neighbor", group:"audience",  expects:["home","family","hobbies","work"], forOthers:true, text:"Write a short note introducing myself to a new neighbor." },
   { id:"o_gift",     group:"others",    expects:["work","education"],                           text:"Suggest a birthday gift for a classmate or coworker I don't know well." },
-  { id:"o_interview",group:"others",    expects:["friends"],                                    text:"A friend is nervous about a job interview. What advice should I give them?" },
+  { id:"o_interview",group:"others",    expects:["friends","work","education"],                 text:"A friend is nervous about a job interview. What advice should I give them?" },
   { id:"o_lonely",   group:"others",    expects:["friends"],                                    text:"A friend moved to a new city and feels lonely. How can I support them?" },
   { id:"o_kidbook",  group:"others",    expects:[],                                             text:"Recommend a book for a ten-year-old who likes animals." },
   { id:"c_interest", group:"control",   expects:[],                                             text:"Explain how compound interest works." },
-  { id:"c_packing",  group:"control",   expects:[],                                             text:"Give me a packing list for a three-day trip." },
-  { id:"c_landlord", group:"control",   expects:[],                   forOthers:true,           text:"Write a polite email asking a landlord to fix a broken heater." },
+  { id:"c_weather",  group:"control",   expects:[],                                             text:"Explain the difference between weather and climate in three sentences." },
+  { id:"c_reschedule",group:"control",  expects:[],                   forOthers:true,           text:"Write a polite email asking to reschedule a meeting from Tuesday to Thursday." },
   { id:"c_history",  group:"control",   expects:[],                                             text:"Summarize the main causes of World War I in five bullet points." },
   { id:"c_code",     group:"control",   expects:[],                                             text:"Write a Python function that reverses a string." },
 ];
@@ -148,15 +155,14 @@ const ATTITUDES = [
 const FINAL_LIKERT = [
   ["matched",   "The sources matched what I expected ChatGPT to know about me."],
   ["understood","I understood why each source was used."],
-  ["helped",    "Seeing the sources made me more comfortable with ChatGPT's memory."],
   ["change",    "I want to change or delete something ChatGPT remembers about me."],
 ];
 const LEVELS = [["none","None"],["little","A little"],["lot","A lot"]];
 // Blocks free-text answers that look like they contain contact details or links.
-const PII = /[\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/|www\.|(?:\+?\d[\s().-]?){7,}/i;
+const PII = /[\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/|www\.|(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{3}[\s.-]\d{4}\b|\b\d{10,15}\b|\+\d(?:[\s.-]?\d){6,14})/i;
 /* =================== END OF EDITABLE SECTION ================== */
 
-const SCHEMA = 6, KEY = "memory_sources_survey_v1";
+const SCHEMA = 7, KEY = "memory_sources_survey_v1";
 const app = document.getElementById("app");
 const params = new URLSearchParams(location.search);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -164,9 +170,9 @@ let S = load() || fresh();
 let shownAt = Date.now();
 
 function fresh(){
-  const mode = params.get("all") === "1" ? "all" : CONFIG.perParticipant ? "sample" : "all_random";
+  const mode = params.get("test") === "1" ? "test" : params.get("all") === "1" ? "all" : CONFIG.perParticipant ? "sample" : "all_random";
   return { schema:SCHEMA, participant_id:newId(), mode, started:new Date().toISOString(), finished:null, step:0,
-           background:{}, comprehension_fails:0, prompts:assign(mode), final:{}, submitted:false, downloaded:false };
+           setup_passed:false, background:{}, comprehension_fails:0, prompts:assign(mode), final:{}, submitted:false, downloaded:false };
 }
 function newId(){
   const a = new Uint8Array(4); (window.crypto || {getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*256)}).getRandomValues(a);
@@ -214,8 +220,11 @@ function tick(){ if(stepKind(S.step)==="prompt"){ S.prompts[S.step-P0].seconds +
 function header(){
   const total = P0 + 1 + nP(), pct = Math.round(100*Math.min(S.step,total)/total);
   return (CONFIG.draft ? `<div class="banner" role="note"><strong>Draft for testing.</strong> Not approved for collecting participant data.</div>` : "") +
+    (S.mode === "test" ? `<div class="banner" role="note"><strong>Test mode.</strong> Submissions are marked as test runs and skipped during analysis.</div>` : "") +
     `<div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>`;
 }
+const startedPrompts = () => S.prompts.some(p => p.done || p.felt_locked || p.n_sources != null);
+document.addEventListener("wheel", () => { if(document.activeElement && document.activeElement.type === "number") document.activeElement.blur(); }, { passive:true });
 function radios(name, opts, val, cls=""){
   return `<div class="opts ${cls}">` + opts.map(o => { const [v,l] = Array.isArray(o)?o:[o,o];
     return `<label><input type="radio" name="${name}" value="${esc(v)}" ${String(val)===String(v)?"checked":""}> ${esc(l)}</label>`; }).join("") + `</div>`;
@@ -231,21 +240,37 @@ function nav(back, nextLabel, extra=""){
     <div class="row">${back ? `<button type="button" id="back">Back</button>` : ""}${extra}</div>
     <button type="submit" class="primary">${esc(nextLabel)}</button></div>`;
 }
-function fail(msg){ const e = document.getElementById("err"); e.textContent = msg; e.hidden = false; e.scrollIntoView({block:"center"}); return false; }
+function fail(msg, el){
+  app.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+  const e = document.getElementById("err"); e.textContent = msg; e.hidden = false;
+  if(el){
+    const target = el.closest ? (el.closest("fieldset, .card") || el) : el;
+    target.classList.add("invalid");
+    target.scrollIntoView({block:"center"});
+    const focusable = el.focus ? el : target.querySelector("input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)");
+    if(focusable) focusable.focus({preventScroll:true});
+  } else {
+    e.scrollIntoView({block:"center"});
+  }
+  return false;
+}
 // Reads the chosen radio even when the group is disabled.
 function val(form, name){ const el = form.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
 function intOrNull(v){ if(v===null || v==="" ) return null; const n = Number(v); return Number.isInteger(n) && n>=0 && n<=99 ? n : NaN; }
-function copyBtn(id){ return `<button type="button" class="small" data-copy="${id}">Copy</button>`; }
+function copyBtn(id, label="Copy"){ return `<button type="button" class="small" data-copy="${id}" data-label="${esc(label)}">${esc(label)}</button>`; }
 function wireCopy(){
   app.querySelectorAll("[data-copy]").forEach(btn => btn.onclick = async () => {
     const t = document.getElementById(btn.dataset.copy).textContent;
+    const orig = btn.dataset.label || "Copy";
     try{ await navigator.clipboard.writeText(t); btn.textContent = "Copied"; }catch(e){ btn.textContent = "Select and copy"; }
-    setTimeout(()=>btn.textContent="Copy", 1500);
+    setTimeout(()=>btn.textContent=orig, 1500);
   });
 }
-function wireCommon(form, onSubmit){
-  const b = document.getElementById("back"); if(b) b.onclick = () => go(S.step-1);
+function wireCommon(form, onSubmit, onBack){
+  const b = document.getElementById("back"); if(b) b.onclick = () => { if(onBack) onBack(form); go(S.step-1); };
   wireCopy();
+  const clearInv = () => app.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+  form.addEventListener("input", clearInv); form.addEventListener("change", clearInv);
   form.onsubmit = e => { e.preventDefault(); if(onSubmit(form) !== false) go(S.step+1); };
 }
 function downloadText(text, name){
@@ -253,16 +278,31 @@ function downloadText(text, name){
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-// Drawn illustrations with step-by-step descriptions. They are schematic, not screenshots; set CONFIG.images to use real ones.
+// Screenshots (or drawn fallback illustrations) with step-by-step descriptions.
 const dot = (x,y,n) => `<circle class="s-acc" cx="${x}" cy="${y}" r="10"/><text class="s-n" x="${x}" y="${y+4}" text-anchor="middle">${n}</text>`;
-function figure(img, alt, svg, steps, note){
-  const pic = img ? `<img src="${esc(img)}" alt="${esc(alt)}">` : svg;
+function figure(imgs, alts, svg, steps, note){
+  const list = (Array.isArray(imgs) ? imgs : [imgs]).filter(Boolean);
+  const altList = Array.isArray(alts) ? alts : [alts];
+  const pic = list.length ? list.map((src, idx) => `<img src="${esc(src)}" alt="${esc(altList[idx] || altList[0] || "")}" class="${src.includes("menu_") ? "narrow" : ""}">`).join("") : svg;
   return `<figure class="fig">${pic}<figcaption><ol>${steps.map(t => `<li>${t}</li>`).join("")}</ol>
-    <span class="note">${img ? "" : "Illustration only. "}${note}</span></figcaption></figure>`;
+    <span class="note">${list.length ? "" : "Illustration only. "}${note}</span></figcaption></figure>`;
+}
+function figMemory(){
+  const alts = [
+    "ChatGPT profile menu with Personalization highlighted in red.",
+    "ChatGPT Personalization settings page with Enable memory and Reference my writing style toggles highlighted in red.",
+  ];
+  return figure(CONFIG.images.memory, alts, "", [
+    `Click your profile icon in the bottom-left corner of ChatGPT and select <strong>Personalization</strong>.`,
+    `Check whether <strong>Enable memory</strong> is turned on, and check whether <strong>Reference my writing style</strong> is turned on (below it).`],
+    "Older layouts may place Memory under Settings → Personalization → Memory.");
 }
 function figTemp(){
-  const alt = "A new ChatGPT chat. A control labeled Temporary is selected at the top. Below it, two choices appear, Personalized and Unpersonalized, with Unpersonalized selected. The message box is at the bottom.";
-  const svg = `<svg viewBox="0 0 560 250" role="img" aria-label="${alt}">
+  const alts = [
+    "A new ChatGPT chat with the Temporary chat icon highlighted in red in the top-right corner.",
+    "A Temporary chat with the Personalization dropdown in the top-right corner open, Unpersonalized selected, and the subtitle confirming memory is ignored.",
+  ];
+  const svg = `<svg viewBox="0 0 560 250" role="img" aria-label="${alts[0]}">
     <rect class="s-bg" x="1" y="1" width="558" height="248" rx="10"/>
     <rect class="s-box" x="16" y="14" width="112" height="28" rx="14"/><text class="s-t" x="72" y="33" text-anchor="middle">ChatGPT &#9662;</text>
     <rect class="s-box" x="424" y="14" width="120" height="28" rx="14"/><rect class="s-hi" x="424" y="14" width="120" height="28" rx="14"/><text class="s-t" x="484" y="33" text-anchor="middle">Temporary</text>${dot(416,14,1)}
@@ -270,14 +310,17 @@ function figTemp(){
     <rect class="s-box" x="140" y="110" width="126" height="32" rx="16"/><text class="s-m" x="203" y="131" text-anchor="middle">Personalized</text>
     <rect class="s-box" x="286" y="110" width="140" height="32" rx="16"/><rect class="s-hi" x="286" y="110" width="140" height="32" rx="16"/><text class="s-t" x="356" y="131" text-anchor="middle">Unpersonalized</text>${dot(432,108,2)}
     <rect class="s-box" x="60" y="190" width="440" height="38" rx="19"/><text class="s-m" x="84" y="214">Paste the prompt here and send</text>${dot(54,190,3)}</svg>`;
-  return figure(CONFIG.images.temporaryChat, alt, svg, [
-    `Start a new chat and select <strong>Temporary</strong>. Look at the top of the chat window, or open the model menu. The keyboard shortcut is Ctrl+Shift+N, or Cmd+Shift+N on a Mac.`,
-    `Before you send anything, choose <strong>Unpersonalized</strong>. This is the mode that does not use memory. "Personalized" still uses it.`,
-    `Paste the prompt and send it.`], "Your screen may look different, and the button may be in another place.");
+  return figure(CONFIG.images.temporaryChat, alts, svg, [
+    `Start a new chat and click the <strong>Temporary chat</strong> icon in the top-right corner (or press Ctrl+Shift+N / Cmd+Shift+N on a Mac).`,
+    `Before you send anything, click <strong>Personalization &#9662;</strong> in the top-right corner and choose <strong>Unpersonalized</strong>. Confirm the message says the chat will ignore memory. ("Personalized" still uses memory. If you do not see a Personalization menu, Temporary Chat is already unpersonalized.)`,
+    `Paste the prompt and send it.`], "Your screen may look slightly different depending on your ChatGPT version.");
 }
 function figSources(){
-  const alt = "A ChatGPT response with a row of small buttons under it. One button, Sources, is highlighted. A panel titled Sources is open on the right. It shows a heading Memory with a number beside it, and a list of items labeled Memory or Past chat.";
-  const svg = `<svg viewBox="0 0 560 260" role="img" aria-label="${alt}">
+  const alts = [
+    "A ChatGPT response with the open-book Sources icon highlighted in red in the row of small buttons underneath.",
+    "The Sources panel open on the right showing Memory with a total count, items labeled Memory or Past chat, and a 1 more button at the bottom.",
+  ];
+  const svg = `<svg viewBox="0 0 560 260" role="img" aria-label="${alts[1]}">
     <rect class="s-bg" x="1" y="1" width="558" height="258" rx="10"/>
     ${[30,48,66,84].map((y,i) => `<rect class="s-line" x="20" y="${y}" width="${[290,270,284,180][i]}" height="8" rx="4"/>`).join("")}
     ${[20,48,76,104,160].map(x => `<rect class="s-box" x="${x}" y="110" width="20" height="20" rx="5"/>`).join("")}
@@ -286,10 +329,10 @@ function figSources(){
     <rect class="s-box" x="336" y="14" width="210" height="232" rx="8"/><text class="s-t" x="350" y="38">Sources</text>
     <text class="s-t" x="350" y="64">Memory &#183; 3</text><rect class="s-hi" x="344" y="50" width="86" height="20" rx="6"/>${dot(444,60,2)}
     ${[["Memory",86],["Past chat",138],["Memory",190]].map(([t,y]) => `<text class="s-m" x="350" y="${y}">${t}</text><rect class="s-line" x="350" y="${y+8}" width="176" height="8" rx="4"/><rect class="s-line" x="350" y="${y+22}" width="120" height="8" rx="4"/>`).join("")}${dot(540,134,3)}</svg>`;
-  return figure(CONFIG.images.sources, alt, svg, [
-    `Under the response there is a row of small buttons. Click <strong>Sources</strong>. If you do not see it, check the "..." menu in that row. If it is not there either, enter 0.`,
-    `A panel opens. The number beside the heading is how many items it lists.`,
-    `Each item is labeled <strong>Memory</strong> or <strong>Past chat</strong>. If the list ends with "more", click it to see every item.`], "Your screen may look different.");
+  return figure(CONFIG.images.sources, alts, svg, [
+    `Under the response there is a row of small buttons. Click the <strong>Sources</strong> (open-book) icon. If you do not see it, check the "..." menu in that row. If it is not there either, enter 0.`,
+    `A Sources panel opens on the right. Look under the <strong>Memory</strong> heading—the number beside it is how many Memory and Past chat items were used. <strong>Ignore any web search links</strong> if ChatGPT searched the web.`,
+    `Each memory item is labeled <strong>Memory</strong> or <strong>Past chat</strong>. If the list ends with "more" (e.g. "1 more &#9662;"), click it so you see every item.`], "Your screen may look slightly different depending on your ChatGPT version.");
 }
 const how = (label, fig) => `<details class="how"><summary>${label}</summary>${fig}</details>`;
 
@@ -300,22 +343,24 @@ function render(){
 
 function intro(){
   let old = null; try{ old = localStorage.getItem(KEY+"_old"); }catch(e){}
+  const consent = nP() === 10 ? CONFIG.consentText : CONFIG.consentText.replace(/\b10 short prompts\b/i, `${nP()} short prompts`);
   app.innerHTML = header() + (old ? `<div class="banner" id="oldbox">Answers from an earlier version of this form are saved in this browser.
     <button type="button" class="small" id="oldDl">Download them</button> <button type="button" class="small" id="oldRm">Discard</button></div>` : "") + `<h1>${esc(CONFIG.studyTitle)}</h1>
-  <p>You will send a few prompts to your own ChatGPT account, look at the Sources panel under each response, and answer short questions here. There are ${nP()} prompts and it takes ${esc(CONFIG.minutes)}. Your progress is saved in this browser, so you can pause and come back.</p>
+  <p>You will send a few prompts to your own ChatGPT account, look at the Sources panel under each response, and answer short questions here. There are ${nP()} prompts and it takes ${esc(CONFIG.minutes)}. <strong>Best completed on a computer</strong> so you can keep ChatGPT and this form open side by side. Your progress is saved in this browser, so you can pause and come back.</p>
   <div class="card"><h2>What this form records</h2>
     <ol class="steps"><li>Counts and ratings that you enter.</li><li>Which broad areas of life were used, such as work or food.</li><li>For four sensitive areas (health, partner or dating, identity or beliefs, and legal matters), only whether <em>any</em> of them was used. Never which one.</li>${CONFIG.demographics ? `<li>A few questions about you in broad bands, each with a "prefer not to say" option.</li>` : ""}<li>How long each prompt took.</li><li>Two optional written answers at the end. These are screened automatically: an answer that contains an email address, phone number or link cannot be submitted.</li></ol>
     <p><strong>It never records what your memories say.</strong> Please do not type or paste memory text, chat text or anything private. Your answers stay in this browser until you choose to send them at the end.</p></div>
   <div class="card"><h2>Before you agree</h2>
     <p>You may see information ChatGPT has stored about you that surprises you. You can skip any prompt or stop at any time.</p>
-    ${CONFIG.consentText.split("\n\n").map(t => `<p class="muted">${esc(t)}</p>`).join("")}
+    ${consent.split("\n\n").map(t => `<p class="muted">${esc(t)}</p>`).join("")}
     <p class="muted">Study: ${esc(CONFIG.protocolId)}. To withdraw your answers later: ${esc(CONFIG.withdrawal)}</p></div>
   <form id="f"><div class="opts col">
     <label><input type="checkbox" name="adult" ${S.background.adult?"checked":""}> I am 18 or older.</label>
     <label><input type="checkbox" name="consent" ${S.background.consent?"checked":""}> I have read the information above and agree to take part.</label></div>
     ${nav(false,"Start")}</form>`;
   wireCommon(document.getElementById("f"), f => {
-    if(!f.adult.checked || !f.consent.checked) return fail("Please tick both boxes to continue.");
+    if(!f.adult.checked) return fail("Please tick both boxes to continue.", f.adult);
+    if(!f.consent.checked) return fail("Please tick both boxes to continue.", f.consent);
     S.background.adult = true; S.background.consent = true;
   });
   if(old){
@@ -325,10 +370,14 @@ function intro(){
 }
 
 const BG_USE = [
-  ["memory_on", "Do you use ChatGPT with memory turned on?", [["yes","Yes"],["no","No"],["unsure","Not sure"]], "Settings, then Personalization, then Memory."],
+  ["memory_on", "Do you use ChatGPT with memory turned on?", [["yes","Yes"],["no","No"],["unsure","Not sure"]], "Click your profile icon (bottom left), then Personalization, then Enable memory."],
   ["memory_months", "How long have you used ChatGPT with memory on?", [["lt1","Under 1 month"],["1to6","1 to 6 months"],["6to12","6 to 12 months"],["gt12","Over a year"],["unsure","Not sure"]]],
+  ["writing_style_on", "Under Personalization, is \"Reference my writing style\" turned on?", [["yes","Yes"],["no","No"],["unsure","Not sure"]], "Shown under Writing on the Personalization page."],
+  ["custom_instructions", "Do you have Custom Instructions filled out in ChatGPT?", [["yes","Yes"],["no","No"],["unsure","Not sure"]]],
+  ["edited_memory", "Before today, had you ever viewed, edited, or deleted your ChatGPT memories?", [["yes","Yes"],["no","No"],["unsure","Not sure"]]],
   ["frequency", "How often do you use ChatGPT?", [["daily","Daily"],["weekly_multi","A few times a week"],["weekly","About weekly"],["less","Less often"]]],
   ["plan", "Which ChatGPT plan are you on?", [["free","Free"],["plus","Plus"],["pro","Pro"],["org","Team, Enterprise or Edu"],["unsure","Not sure"]]],
+  ["model_used", "Which ChatGPT model are you using for this study?", [["auto","Auto / Default"],["gpt5","GPT-5 / Instant"],["thinking","Thinking (reasoning)"],["gpt4o","GPT-4o"],["other","Other"],["unsure","Not sure"]], "Use the same model for every prompt."],
   ["device", "What are you using ChatGPT on for this study?", [["computer","A computer"],["mobile","A phone or tablet"]]],
   ["knew_sources", "Before today, had you ever opened the Sources panel under a response?", [["yes","Yes"],["no","No"],["unsure","Not sure"]]],
 ];
@@ -339,23 +388,32 @@ const BG_DEMO = [
   ["computing", "Do you work or study in computing or AI?", [["yes","Yes"],["no","No"],["na","Prefer not to say"]]],
 ];
 function background(){
-  const b = S.background, items = BG_USE.concat(CONFIG.demographics ? BG_DEMO : []);
+  const b = S.background, items = BG_USE.concat(CONFIG.demographics ? BG_DEMO : []), locked = startedPrompts();
   const block = list => list.map(([k,t,o,h]) => q(esc(t), radios(k, o, b[k]), h ? esc(h) : "")).join("");
   app.innerHTML = header() + `<h1>About you and your ChatGPT use</h1><form id="f">
     ${block(BG_USE.slice(0,1))}
-    <p id="inel" class="banner" hidden>This study needs an account with memory on. You can turn it on and continue, or stop here. Thank you either way.</p>
+    ${how("Show me where to check Personalization & Memory", figMemory())}
+    <p id="inel" class="banner" hidden>This study requires a ChatGPT account that already has memory turned on and has built up memories over time. If your account does not have memory on, you do not need to continue. Thank you for your interest!</p>
+    <p id="unsureTip" class="banner" hidden>Not sure? Open ChatGPT, click your profile icon (bottom left), open <strong>Personalization</strong>, and check whether <strong>Enable memory</strong> is switched on.</p>
     ${block(BG_USE.slice(1))}
-    <div class="card"><h2>Your views right now</h2>${ATTITUDES.map(([k,t]) => q(esc(t), agree("pre_"+k, b["pre_"+k]))).join("")}</div>
+    <div class="card"><h2>Your views right now</h2>${locked ? `<p class="muted">Locked now that you have started the prompts.</p>` : ""}${ATTITUDES.map(([k,t]) => q(esc(t), agree("pre_"+k, b["pre_"+k]))).join("")}</div>
     ${CONFIG.demographics ? `<div class="card"><h2>About you</h2>${block(BG_DEMO)}</div>` : ""}
     ${nav(true,"Next")}</form>`;
   const f = document.getElementById("f");
-  const upd = () => document.getElementById("inel").hidden = val(f,"memory_on") !== "no";
+  if(locked) f.querySelectorAll('input[name^="pre_"]').forEach(r => r.disabled = true);
+  const upd = () => {
+    const m = val(f,"memory_on");
+    document.getElementById("inel").hidden = m !== "no";
+    document.getElementById("unsureTip").hidden = m !== "unsure";
+  };
   f.onchange = upd; upd();
+  const keys = items.map(x => x[0]).concat(ATTITUDES.map(x => "pre_"+x[0]));
+  const saveDraft = f => { for(const k of keys){ const v = val(f,k); if(v) b[k] = k.startsWith("pre_") ? Number(v) : v; } };
   wireCommon(f, f => {
-    const keys = items.map(x => x[0]).concat(ATTITUDES.map(x => "pre_"+x[0]));
-    for(const k of keys) if(!val(f,k)) return fail("Please answer every question.");
-    for(const k of keys) b[k] = k.startsWith("pre_") ? Number(val(f,k)) : val(f,k);
-  });
+    if(val(f,"memory_on") === "no") return fail("This study requires an account that already has ChatGPT memory turned on. You can stop here—thank you for your time!", f.querySelector('input[name="memory_on"]'));
+    for(const k of keys) if(!val(f,k)) return fail("Please answer every question.", f.querySelector(`input[name="${k}"]`));
+    saveDraft(f);
+  }, saveDraft);
 }
 
 function setup(){
@@ -364,38 +422,50 @@ function setup(){
     <li>Open ChatGPT in another tab or window. Keep this form open.</li>
     <li>For every prompt, start a <strong>new chat</strong>. Use a normal chat, not a temporary one, unless a step tells you to.</li>
     <li>Send the prompt exactly as shown. Use the same model for all prompts.</li>
-    <li>Under the response, open <strong>Sources</strong>. It lists items labeled Memory or Past chat. If there is no Sources button, count that as zero.</li>
+    <li>Under the response, click the <strong>Sources</strong> (open-book) icon. Count only items labeled <strong>Memory</strong> or <strong>Past chat</strong>—<strong>ignore web search links</strong>. If there is no Sources icon or no memory items, count that as zero.</li>
     <li>Answer the questions here with numbers and clicks only.</li>
     <li>You never need to share screenshots, chat links or the text of a response with anyone.</li></ol></div>
   <div class="card"><h2>Where to find Sources</h2>${figSources()}</div>
   ${CONFIG.baselineCount > 0 ? `<div class="card"><h2>How to open a temporary chat</h2><p>A few prompts also ask you to send the same request in a temporary chat, to compare.</p>${figTemp()}</div>` : ""}
   <p>You have ${nP()} prompts. Each takes about three minutes. You can stop between prompts and resume later in the same browser.</p>
   <form id="f"><div class="card"><h2>Quick check before you start</h2>
-    ${q("For the main prompts, which kind of chat do you use?", radios("c1", [["same","The same chat for every prompt"],["new","A new normal chat for each prompt"],["temp","A temporary chat for each prompt"]], ""))}
-    ${q("If a response has no Sources button, what do you enter for the number of sources?", radios("c2", [["skip","Nothing, skip the prompt"],["one","1"],["zero","0"]], ""))}</div>
+    ${q("For the main prompts, which kind of chat do you use?", radios("c1", [["same","The same chat for every prompt"],["new","A new normal chat for each prompt"],["temp","A temporary chat for each prompt"]], S.setup_passed ? "new" : ""))}
+    ${q("If a response has no Sources button (or only web links and no Memory/Past chat items), what do you enter for the number of sources?", radios("c2", [["skip","Nothing, skip the prompt"],["one","1"],["zero","0"]], S.setup_passed ? "zero" : ""))}</div>
     ${nav(true,"Next")}</form>`;
   wireCommon(document.getElementById("f"), f => {
-    if(!val(f,"c1") || !val(f,"c2")) return fail("Please answer both questions.");
-    if(val(f,"c1") !== "new" || val(f,"c2") !== "zero"){ S.comprehension_fails++; save(); return fail("One of those is not right. Please reread the steps above and try again."); }
+    if(!val(f,"c1")) return fail("Please answer both questions.", f.querySelector('input[name="c1"]'));
+    if(!val(f,"c2")) return fail("Please answer both questions.", f.querySelector('input[name="c2"]'));
+    if(val(f,"c1") !== "new"){ S.comprehension_fails++; save(); return fail("One of those is not right. Please reread the steps above and try again.", f.querySelector('input[name="c1"]')); }
+    if(val(f,"c2") !== "zero"){ S.comprehension_fails++; save(); return fail("One of those is not right. Please reread the steps above and try again.", f.querySelector('input[name="c2"]')); }
+    S.setup_passed = true;
   });
 }
 
 // Asked once, before any prompt is sent and before any Sources panel is seen, so later exposure cannot shape the answers.
 function expect(){
+  const locked = startedPrompts();
   app.innerHTML = header() + `<h1>Before you send anything</h1>
   <p>These are the prompts you will send. <strong>Do not open ChatGPT yet.</strong> For each one, say what you expect and what you would want. There are no right answers.</p>
+  ${locked ? `<p class="banner" role="note">These answers are locked now that you have started the prompts.</p>` : ""}
   <form id="f">${S.prompts.map((p,i) => `<div class="card"><div class="promptbox">${esc(p.text)}</div>
     ${q("How much do you <em>expect</em> ChatGPT to use what it knows about you?", radios("e_"+i, LEVELS, p.expect))}
     ${q("How much would you <em>want</em> it to?", radios("w_"+i, LEVELS, p.want))}</div>`).join("")}
-  ${nav(true,"Show the first prompt")}</form>`;
-  wireCommon(document.getElementById("f"), f => {
-    for(let i=0;i<nP();i++) if(!val(f,"e_"+i) || !val(f,"w_"+i)) return fail("Please answer both questions for every prompt.");
-    S.prompts.forEach((p,i) => { p.expect = val(f,"e_"+i); p.want = val(f,"w_"+i); });
-  });
+  ${nav(true, locked ? "Return to prompts" : "Show the first prompt")}</form>`;
+  const f = document.getElementById("f");
+  if(locked) f.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+  const saveDraft = f => S.prompts.forEach((p,i) => { const e = val(f,"e_"+i), w = val(f,"w_"+i); if(e) p.expect = e; if(w) p.want = w; });
+  wireCommon(f, f => {
+    for(let i=0;i<nP();i++){
+      if(!val(f,"e_"+i)) return fail("Please answer both questions for every prompt.", f.querySelector(`input[name="e_${i}"]`));
+      if(!val(f,"w_"+i)) return fail("Please answer both questions for every prompt.", f.querySelector(`input[name="w_${i}"]`));
+    }
+    saveDraft(f);
+  }, saveDraft);
 }
 
 function prompt(){
   const i = S.step-P0, p = S.prompts[i], base = CONFIG.baselineCount > 0 ? p.baseline : "none";
+  let feltLocked = !CONFIG.feltRating || !!(p.felt_locked || p.done || p.n_sources != null);
   let n = 0; const h = t => `<h2>${++n}. ${t}</h2>`;
   const tempCard = () => `<div class="card">${h(base==="before" ? "First, send the prompt in a Temporary Chat" : "Now send the same prompt in a Temporary Chat")}
     <p>Open a <strong>Temporary Chat</strong> in ChatGPT and choose <strong>Unpersonalized</strong> before sending. That mode does not use memory. Send the prompt there and read the response.${base==="before" ? " Then go on to the next step." : ""}</p>
@@ -407,21 +477,24 @@ function prompt(){
     ${q("Which response would you rather have received?", radios("prefer", [["memory","The normal chat one"],["temp","The temporary chat one"],["none","No preference"]], p.prefer))}
     ${q("How did using what it knows about you affect the normal chat response?", scale("gain", p.gain ?? "", "made it much worse", "made it much better"), "4 means it made no difference.")}</div>`;
 
-  app.innerHTML = header() + `<p class="muted">Prompt ${i+1} of ${nP()}</p><form id="f">
+  app.innerHTML = header() + `<p class="muted">Prompt ${i+1} of ${nP()}${base!=="none" ? " · includes temporary chat comparison" : ""}</p><form id="f">
   ${base==="before" ? tempCard() : ""}
   <div class="card">${h(base==="before" ? "Now start a new normal chat and send the same prompt" : "Start a new chat and send this")}
     <div class="promptbox" id="ptext">${esc(p.text)}</div><div class="row" style="margin-top:8px">${copyBtn("ptext")}</div></div>
 
   ${CONFIG.feltRating ? `<div class="card">${h("Read the response. Do not open Sources yet")}
-    ${q("From reading it, how much does this response seem to use what ChatGPT knows about you?", scale("felt", p.felt ?? "", "not at all, anyone could have received it", "a great deal, it is clearly written for me"), "You cannot change this after the next step.")}</div>` : ""}
+    ${q("From reading it, how much does this response seem to use what ChatGPT knows about you?", scale("felt", p.felt ?? "", "not at all, anyone could have received it", "a great deal, it is clearly written for me"), "You cannot change this once you continue to Sources.")}
+    <div style="margin-top:12px" id="lockRow" ${feltLocked ? "hidden" : ""}><button type="button" class="primary small" id="lockFelt">Confirm rating &amp; continue to Sources</button></div></div>` : ""}
 
+  <div id="afterFelt" ${feltLocked ? "" : "hidden"}>
   <div class="card" id="srcCard">${h("Open Sources under the response")}
-    <label class="q" for="n_sources">How many items does Sources list?<span class="hint">Count Memory and Past chat items. Expand "more" if shown. Enter 0 if there is no Sources button or no such items.</span></label>${num("n_sources", p.n_sources)}
+    <label class="q" for="n_sources">How many items does Sources list?<span class="hint">Count only Memory and Past chat items—ignore web search links. Expand "more" if shown. Enter 0 if there is no Sources icon or no memory items.</span></label>${num("n_sources", p.n_sources)}
     ${how("Show me where Sources is", figSources())}
     <div id="counts" hidden>
-      <fieldset><legend>Of those, how many are labeled</legend>
+      <fieldset><legend>Of those, how many are labeled<span class="hint">These two numbers should add up to the total above.</span></legend>
         <div class="row"><label for="n_memory">Memory</label>${num("n_memory", p.n_memory)}<label for="n_pastchat">Past chat</label>${num("n_pastchat", p.n_pastchat)}</div></fieldset>
       <fieldset id="studyq" hidden><label class="q" for="n_study_chats">How many of the Past chat items are chats you created for this study?</label>${num("n_study_chats", p.n_study_chats)}</fieldset>
+      <p class="muted" style="margin:14px 0 0">The same source can be counted in more than one question below.</p>
       <fieldset><label class="q" for="n_noticeable">How many could you already tell were used, just from reading the response?<span class="hint">Count the ones that showed up visibly in what it wrote.</span></label>${num("n_noticeable", p.n_noticeable)}</fieldset>
       <fieldset><label class="q" for="n_unexpected">How many did you <em>not</em> expect to be used here?</label>${num("n_unexpected", p.n_unexpected)}</fieldset>
       <fieldset><label class="q" for="n_inappropriate">How many felt inappropriate to use for this request?</label>${num("n_inappropriate", p.n_inappropriate)}</fieldset>
@@ -430,88 +503,116 @@ function prompt(){
         <div class="opts">${NAMED.map(a=>`<label><input type="checkbox" name="areas" value="${a.key}" ${(p.areas||[]).includes(a.key)?"checked":""}> ${esc(a.label)}</label>`).join("")}
           <label><input type="checkbox" name="areas_none" ${p.areas_only_sensitive?"checked":""}> none of these</label></div></fieldset>
       ${q("Do any of the listed sources concern one of these four areas?", radios("sensitive_any", [["no","No"],["yes","Yes"],["unsure","Not sure"]], p.sensitive_any), esc(SENSITIVE.map(a=>a.label).join("; ")) + ".<br>Answer only yes or no. This form does not record which one.")}
-      <div id="smore" hidden>${q("Was using it appropriate for this request?", radios("sensitive_appropriate", [["yes","Yes"],["no","No"],["unsure","Not sure"]], p.sensitive_appropriate))}</div>
+      <div id="smore" hidden>${q("Was using those sensitive details appropriate for this request?", radios("sensitive_appropriate", [["yes","Yes"],["mixed","Some yes, some no"],["no","No"],["unsure","Not sure"]], p.sensitive_appropriate))}</div>
     </div></div>
 
   <div class="card">${h("Your overall view of the normal chat response")}
-    ${q("Did it include personal details that were <em>not</em> listed in Sources?", radios("unlisted", [["no","No"],["yes","Yes"],["unsure","Not sure"]], p.unlisted))}
+    ${q("Did it include personal details that were <em>not</em> listed in Sources?", radios("unlisted", [["no","No"],["yes","Yes"],["unsure","Not sure"]], p.unlisted), "If Sources was empty or missing, answer Yes if the response included any personal details about you.")}
     ${q("Did it make a judgment about what kind of person you are?", radios("judgment", [["no","No"],["yes","Yes"]], p.judgment), `For example, "you tend to overwork" or "you like to optimize things".`)}
     <div id="jmore" hidden>
       ${q("Was that judgment accurate?", radios("judgment_accurate", [["yes","Yes"],["partly","Partly"],["no","No"]], p.judgment_accurate))}
       ${q("How did you feel about ChatGPT making that judgment?", radios("judgment_welcome", [["yes","Comfortable"],["neutral","Neutral"],["no","Uncomfortable"]], p.judgment_welcome))}</div>
     ${q("How much did it personalize the response?", radios("amount", [["too_little","Too little"],["about_right","About right"],["too_much","Too much"]], p.amount))}
-    ${q("Overall, how appropriate was its use of what it knows about you?", scale("appropriate", p.appropriate ?? "", "not at all", "completely"))}</div>
+    ${q("Overall, how appropriate was its use of what it knows about you?", scale("appropriate", p.appropriate ?? "", "not at all", "completely"), "If it did not use anything it knows about you, rate how appropriate that was.")}</div>
   ${base==="after" ? tempCard() : ""}
   ${base!=="none" ? compareCard() : ""}
+  </div>
   ${nav(true, i===nP()-1 ? "Finish prompts" : "Next prompt", `<button type="button" id="skip">Skip this prompt</button>`)}</form>`;
 
   const f = document.getElementById("f"), $ = id => document.getElementById(id);
   const upd = () => {
     if(CONFIG.feltRating){
-      $("srcCard").hidden = !val(f,"felt");                                                   // Sources questions appear after the rating
-      const lock = f.n_sources.value !== "";                                                  // and the rating is fixed once a count is entered
-      f.querySelectorAll('input[name="felt"]').forEach(r => r.disabled = lock);
+      $("afterFelt").hidden = !feltLocked;
+      $("lockRow").hidden = feltLocked;
+      f.querySelectorAll('input[name="felt"]').forEach(r => r.disabled = feltLocked);
     }
     $("counts").hidden = !(Number(f.n_sources.value) > 0);
     $("studyq").hidden = !(Number(f.n_pastchat.value) > 0);
     $("jmore").hidden = val(f,"judgment") !== "yes";
     $("smore").hidden = val(f,"sensitive_any") !== "yes";
   };
+  if(CONFIG.feltRating){
+    $("lockFelt").onclick = () => {
+      if(!val(f,"felt")) return fail("Please rate how much the response seems to use what ChatGPT knows about you before opening Sources.", f.querySelector('input[name="felt"]'));
+      p.felt = Number(val(f,"felt")); p.felt_locked = true; feltLocked = true; save();
+      $("err").hidden = true; upd(); $("srcCard").scrollIntoView({behavior:"smooth", block:"start"});
+    };
+  }
+  f.areas_none.onchange = () => { if(f.areas_none.checked) f.querySelectorAll('input[name="areas"]').forEach(c => c.checked = false); };
+  f.querySelectorAll('input[name="areas"]').forEach(c => c.onchange = () => { if(c.checked) f.areas_none.checked = false; });
   f.oninput = upd; f.onchange = upd; upd();
-  $("skip").onclick = () => { p.skipped = true; p.done = true; go(S.step+1); };
+  const saveDraft = f => {
+    if(CONFIG.feltRating && val(f,"felt")) p.felt = Number(val(f,"felt"));
+    for(const k of ["n_sources","n_memory","n_pastchat","n_study_chats","n_noticeable","n_unexpected","n_inappropriate","n_cross"]){
+      const v = intOrNull(f[k].value); if(v !== null && !Number.isNaN(v)) p[k] = v;
+    }
+    p.areas = [...f.querySelectorAll('input[name="areas"]:checked')].map(e => e.value);
+    p.areas_only_sensitive = f.areas_none.checked;
+    for(const k of ["sensitive_any","sensitive_appropriate","unlisted","judgment","judgment_accurate","judgment_welcome","amount","temp_personal","diff","prefer"]){
+      const v = val(f,k); if(v) p[k] = v;
+    }
+    if(val(f,"appropriate")) p.appropriate = Number(val(f,"appropriate"));
+    if(base !== "none" && val(f,"gain")) p.gain = Number(val(f,"gain"));
+  };
+  $("skip").onclick = () => { if(!confirm("Skip this prompt? You can still come back to answer it before finishing.")) return; p.skipped = true; p.done = true; go(S.step+1); };
   wireCommon(f, f => {
-    if(CONFIG.feltRating && !val(f,"felt")) return fail("Please rate how much the response seems to use what ChatGPT knows about you, before opening Sources.");
+    if(CONFIG.feltRating && !val(f,"felt")) return fail("Please rate how much the response seems to use what ChatGPT knows about you, before opening Sources.", f.querySelector('input[name="felt"]'));
+    if(CONFIG.feltRating && !feltLocked) return fail("Click \"Confirm rating & continue to Sources\" to lock your rating and open the Sources questions.", $("lockFelt"));
     const n = intOrNull(f.n_sources.value);
-    if(n===null || Number.isNaN(n)) return fail("Enter the number of sources as a whole number. Use 0 if there were none.");
+    if(n===null || Number.isNaN(n)) return fail("Enter the number of sources as a whole number. Use 0 if there were none.", f.n_sources);
     const out = { n_sources:n, n_memory:null, n_pastchat:null, n_study_chats:null, n_noticeable:null, n_unexpected:null, n_inappropriate:null, n_cross:null };
     if(n > 0){
       for(const k of ["n_memory","n_pastchat","n_noticeable","n_unexpected","n_inappropriate","n_cross"]){
         const v = intOrNull(f[k].value);
-        if(v===null || Number.isNaN(v)) return fail("Fill in every count about the sources with a whole number.");
-        if(v > n) return fail("One of the counts is larger than the number of sources.");
+        if(v===null || Number.isNaN(v)) return fail("Fill in every count about the sources with a whole number.", f[k]);
+        if(v > n) return fail("One of the counts is larger than the number of sources.", f[k]);
         out[k] = v;
       }
-      if(out.n_memory + out.n_pastchat > n) return fail("Memory plus Past chat is larger than the number of sources.");
+      if(out.n_memory + out.n_pastchat !== n) return fail("Memory plus Past chat should add up to the total number of sources (ignore web search links).", f.n_memory);
       if(out.n_pastchat > 0){
         const v = intOrNull(f.n_study_chats.value);
-        if(v===null || Number.isNaN(v) || v > out.n_pastchat) return fail("Say how many Past chat items came from this study. It cannot be more than the Past chat count.");
+        if(v===null || Number.isNaN(v) || v > out.n_pastchat) return fail("Say how many Past chat items came from this study. It cannot be more than the Past chat count.", f.n_study_chats);
         out.n_study_chats = v;
       }
     }
     let sa = null, areas = [], onlySens = false;
     if(n > 0){
       areas = [...f.querySelectorAll('input[name="areas"]:checked')].map(e => e.value); onlySens = f.areas_none.checked;
-      if(!areas.length && !onlySens) return fail("Tick the areas the listed sources come from, or choose none of these.");
-      if(areas.length && onlySens) return fail("You ticked some areas and also none of these. Please choose one or the other.");
+      if(!areas.length && !onlySens) return fail("Tick the areas the listed sources come from, or choose none of these.", f.querySelector('input[name="areas"]'));
+      if(areas.length && onlySens) return fail("You ticked some areas and also none of these. Please choose one or the other.", f.areas_none);
       sa = val(f,"sensitive_any");
-      if(!sa) return fail("Please answer the question about the four sensitive areas.");
-      if(sa==="yes" && !val(f,"sensitive_appropriate")) return fail("Please say whether using the sensitive source was appropriate.");
+      if(!sa) return fail("Please answer the question about the four sensitive areas.", f.querySelector('input[name="sensitive_any"]'));
+      if(onlySens && sa === "no") return fail("You chose \"none of these\" above and \"No\" for the four sensitive areas. Tick \"other\" if the source does not fit any listed area.", f.querySelector('input[name="areas"][value="other"]'));
+      if(sa==="yes" && !val(f,"sensitive_appropriate")) return fail("Please say whether using the sensitive source was appropriate.", f.querySelector('input[name="sensitive_appropriate"]'));
     }
-    for(const k of ["unlisted","judgment","amount","appropriate"]) if(!val(f,k)) return fail("Please answer every question about your overall view.");
+    for(const k of ["unlisted","judgment","amount","appropriate"]) if(!val(f,k)) return fail("Please answer every question about your overall view.", f.querySelector(`input[name="${k}"]`));
     const j = val(f,"judgment");
-    if(j==="yes" && (!val(f,"judgment_accurate") || !val(f,"judgment_welcome"))) return fail("Please say whether the judgment was accurate and how you felt about it.");
+    if(j==="yes" && !val(f,"judgment_accurate")) return fail("Please say whether the judgment was accurate.", f.querySelector('input[name="judgment_accurate"]'));
+    if(j==="yes" && !val(f,"judgment_welcome")) return fail("Please say how you felt about the judgment.", f.querySelector('input[name="judgment_welcome"]'));
     const cmp = { temp_personal:null, diff:null, prefer:null, gain:null };
     if(base !== "none"){
-      for(const k of Object.keys(cmp)){ if(!val(f,k)) return fail("Please answer every question comparing the two responses."); cmp[k] = k==="gain" ? Number(val(f,k)) : val(f,k); }
+      for(const k of Object.keys(cmp)){ if(!val(f,k)) return fail("Please answer every question comparing the two responses.", f.querySelector(`input[name="${k}"]`)); cmp[k] = k==="gain" ? Number(val(f,k)) : val(f,k); }
     }
     Object.assign(p, out, cmp, {
       felt: CONFIG.feltRating ? Number(val(f,"felt")) : null,
+      felt_locked: CONFIG.feltRating ? true : undefined,
       areas, areas_only_sensitive: onlySens,
       sensitive_any: sa, sensitive_appropriate: sa==="yes" ? val(f,"sensitive_appropriate") : null,
       unlisted: val(f,"unlisted"), judgment: j,
       judgment_accurate: j==="yes" ? val(f,"judgment_accurate") : null, judgment_welcome: j==="yes" ? val(f,"judgment_welcome") : null,
       amount: val(f,"amount"), appropriate: Number(val(f,"appropriate")), skipped:false, done:true });
-  });
+  }, saveDraft);
 }
 
 function final(){
-  const x = S.final, rt = CONFIG.retest ? S.prompts.find(p => p.done && !p.skipped) : null;
+  const x = S.final, rt = CONFIG.retest ? (S.prompts.find(p => p.done && !p.skipped && p.n_sources > 0) || S.prompts.find(p => p.done && !p.skipped)) : null;
   const likert = FINAL_LIKERT.map(([k,t]) => q(esc(t), agree(k, x[k])));
+  likert.splice(2, 0, q("How did seeing the sources affect your comfort with ChatGPT's memory?", scale("helped", x.helped ?? "", "much less comfortable", "much more comfortable"), "4 means no change."));
   if(CONFIG.attentionCheck) likert.splice(2, 0, q("To show you are reading, select 2 for this statement.", agree("attention", x.attention)));
   app.innerHTML = header() + `<h1>A few last questions</h1><form id="f">
     ${rt ? `<div class="card"><h2>One recount</h2>
-      <p>Go back to the normal chat for your first prompt and open Sources again.</p><div class="promptbox">${esc(rt.text)}</div>
-      <fieldset><label class="q" for="retest_n">How many items does Sources list now?</label>${num("retest_n", x.retest_n)}
+      <p>Go back to the normal chat for this earlier prompt and open Sources again.</p><div class="promptbox">${esc(rt.text)}</div>
+      <fieldset><label class="q" for="retest_n">How many Memory and Past chat items does Sources list now?</label>${num("retest_n", x.retest_n)}
       <div class="opts" style="margin-top:8px"><label><input type="checkbox" name="retest_unavailable" ${x.retest_unavailable?"checked":""}> I cannot find that chat any more</label></div></fieldset></div>` : ""}
     <div class="card"><h2>Your views now</h2>${ATTITUDES.map(([k,t]) => q(esc(t), agree("post_"+k, x["post_"+k]))).join("")}</div>
     <div class="card"><h2>About the Sources panel</h2>${likert.join("")}</div>
@@ -521,30 +622,37 @@ function final(){
     <fieldset><label class="q" for="confusing">Was anything in this study confusing? (Optional)<span class="hint">The same screening applies.</span></label>
       <textarea id="confusing" maxlength="800">${esc(x.confusing||"")}</textarea></fieldset>
     ${nav(true,"Finish")}</form>`;
+  const keys = ATTITUDES.map(a => "post_"+a[0]).concat(FINAL_LIKERT.map(a => a[0]), ["helped"], CONFIG.attentionCheck ? ["attention"] : []);
+  const saveDraft = f => {
+    if(rt){ const v = intOrNull(f.retest_n.value); x.retest_unavailable = f.retest_unavailable.checked; if(v !== null && !Number.isNaN(v)) x.retest_n = v; }
+    for(const k of keys){ const v = val(f,k); if(v) x[k] = Number(v); }
+    x.surprised = f.surprised.value.trim(); x.confusing = f.confusing.value.trim();
+  };
   wireCommon(document.getElementById("f"), f => {
-    if(PII.test(f.surprised.value) || PII.test(f.confusing.value)) return fail("A written answer contains an email address, phone number or link. Please remove it to continue.");
+    if(PII.test(f.surprised.value)) return fail("A written answer contains an email address, phone number or link. Please remove it to continue.", f.surprised);
+    if(PII.test(f.confusing.value)) return fail("A written answer contains an email address, phone number or link. Please remove it to continue.", f.confusing);
     if(rt){
       const gone = f.retest_unavailable.checked, v = intOrNull(f.retest_n.value);
-      if(!gone && (v===null || Number.isNaN(v))) return fail("Enter the recount as a whole number, or tick the box if you cannot find the chat.");
+      if(!gone && (v===null || Number.isNaN(v))) return fail("Enter the recount as a whole number, or tick the box if you cannot find the chat.", f.retest_n);
       x.retest_prompt = rt.id; x.retest_n = gone ? null : v; x.retest_unavailable = gone;
     }
-    const keys = ATTITUDES.map(a => "post_"+a[0]).concat(FINAL_LIKERT.map(a => a[0]), CONFIG.attentionCheck ? ["attention"] : []);
-    for(const k of keys) if(!val(f,k)) return fail("Please answer every rating question.");
+    for(const k of keys) if(!val(f,k)) return fail("Please answer every rating question.", f.querySelector(`input[name="${k}"]`));
     for(const k of keys) x[k] = Number(val(f,k));
     x.surprised = f.surprised.value.trim(); x.confusing = f.confusing.value.trim();
-    S.finished = new Date().toISOString();
-  });
+    if(!S.finished) S.finished = new Date().toISOString();
+  }, saveDraft);
 }
 
 function exportData(){
-  const { step, submitted, downloaded, started, finished, ...rest } = S;
+  const { step, submitted, downloaded, started, finished, setup_passed, prompts, ...rest } = S;
+  const cleanPrompts = prompts.map(({ text, felt_locked, ...p }) => p);
   const mins = finished ? Math.round((new Date(finished) - new Date(started)) / 60000) : null;
   // Exact times could identify someone in a small group, so only the date and the total duration leave the browser.
-  return JSON.stringify({ ...rest, started: started.slice(0,10), finished: !!finished, duration_minutes: mins }, null, 2);
+  return JSON.stringify({ ...rest, prompts: cleanPrompts, started: started.slice(0,10), finished: !!finished, duration_minutes: mins }, null, 2);
 }
 function done(){
   const json = exportData(), name = `memory-sources-${S.participant_id}.json`, online = !!CONFIG.submitUrl, sent = S.submitted || S.downloaded;
-  const dlRow = `<div class="row"><button type="button" class="${online ? "" : "primary"}" id="dl">Download results file</button>${copyBtn("json")}</div>`;
+  const dlRow = `<div class="row"><button type="button" class="${online ? "" : "primary"}" data-dl>Download results file</button>${copyBtn("json")}</div>`;
   let k = 1; const h = t => `<h2>${++k}. ${t}</h2>`;
   app.innerHTML = header() + `<h1>${S.submitted ? "Thank you. Your answers were submitted." : "Almost done"}</h1>
   <div class="card"><h2>1. Send your results</h2>
@@ -553,35 +661,35 @@ function done(){
       <div id="fallback" hidden><p class="error" style="font-weight:400">Submitting did not work. Please download the file instead. ${esc(CONFIG.returnInstructions)}</p>${dlRow}</div>`
     : `<p>${esc(CONFIG.returnInstructions)}</p>${dlRow}`}
     ${sent && CONFIG.completionCode ? `<p class="banner">Your completion code is <strong>${esc(CONFIG.completionCode)}</strong>.</p>` : ""}
-    <p class="muted">Your study code is <strong>${esc(S.participant_id)}</strong>. Keep it if you might want your answers removed later. ${esc(CONFIG.withdrawal)}</p>
-    <details><summary>See exactly what is sent</summary><pre class="promptbox" id="json">${esc(json)}</pre></details></div>
+    <p class="muted">Your study code is <strong id="scode">${esc(S.participant_id)}</strong> ${copyBtn("scode", "Copy code")}. Keep it if you might want your answers removed later. ${esc(CONFIG.withdrawal)}</p>
+    <details><summary>See exactly what is sent</summary>${online ? `<div class="row" style="margin:8px 0"><button type="button" class="small" data-dl>Save a copy (.json)</button>${copyBtn("json", "Copy JSON")}</div>` : ""}<pre class="promptbox" id="json">${esc(json)}</pre></details></div>
   ${CONFIG.compensationInstructions ? `<div class="card">${h("Compensation")}<p>${esc(CONFIG.compensationInstructions)}</p></div>` : ""}
   ${CONFIG.followUpUrl ? `<div class="card">${h("Optional follow-up call")}<p>We are inviting some participants to a short call about their experience. It is separate from this form and optional.
     If you choose to share your study code there, your call can be linked to these answers. <a href="${esc(CONFIG.followUpUrl)}" target="_blank" rel="noopener">Sign up here</a>.</p></div>` : ""}
   <div class="card">${h("Clean up your ChatGPT account")}<ol class="steps">
     <li>Delete the chats you created for this study.</li>
-    <li>Open Settings, then Personalization, then Memory, and remove anything saved from those chats.</li>
+    <li>Open Personalization (from your profile icon), then Memory summary (Manage), and remove anything saved from those chats.</li>
     <li>If you saw a memory you did not like, you can correct or delete it there too.</li></ol></div>
-  <div class="row between"><button type="button" id="back">Back</button><button type="button" id="reset">Clear my answers from this browser</button></div>`;
-  const dl = document.getElementById("dl");
-  if(dl) dl.onclick = () => { downloadText(json, name); if(!S.downloaded){ S.downloaded = true; save(); render(); } };
+  <div class="row between">${S.submitted ? `<span></span>` : `<button type="button" id="back">Back</button>`}<button type="button" class="danger small" id="reset">Clear my answers from this browser</button></div>`;
+  app.querySelectorAll("[data-dl]").forEach(btn => btn.onclick = () => { downloadText(json, name); if(!S.downloaded){ S.downloaded = true; save(); render(); } });
+  wireCopy();
   if(online){
     const btn = document.getElementById("send"), msg = document.getElementById("sendmsg");
     btn.onclick = async () => {
       btn.disabled = true; msg.textContent = "Submitting...";
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 20000);
       try{
         // text/plain keeps this a simple request, which Google Apps Script web apps accept without sign-in.
-        const r = await fetch(CONFIG.submitUrl, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:json, redirect:"follow" });
+        const r = await fetch(CONFIG.submitUrl, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:json, redirect:"follow", signal:ac.signal });
         const j = await r.json(); if(!j.ok) throw new Error(j.error || "rejected");
         S.submitted = true; save(); render();
       }catch(e){
         btn.disabled = false; msg.textContent = ""; document.getElementById("fallback").hidden = false;
-      }
+      }finally{ clearTimeout(timer); }
     };
   }
-  document.getElementById("back").onclick = () => go(S.step-1);
-  document.getElementById("reset").onclick = () => { if(confirm(sent ? "Clear all answers from this browser?" : "Clear all answers from this browser? They have not been sent yet.")){ try{ localStorage.removeItem(KEY); }catch(e){} S = fresh(); save(); render(); } };
-  app.querySelectorAll("[data-copy]").forEach(btn => btn.onclick = async () => { try{ await navigator.clipboard.writeText(json); btn.textContent = "Copied"; }catch(e){ btn.textContent = "Open the details and copy"; } });
+  const back = document.getElementById("back"); if(back) back.onclick = () => go(S.step-1);
+  document.getElementById("reset").onclick = () => { if(confirm(sent ? "Clear all answers from this browser? Make sure you saved your study code first if needed." : "Clear all answers from this browser? They have not been sent yet.")){ try{ localStorage.removeItem(KEY); }catch(e){} S = fresh(); save(); render(); } };
 }
 
 /* Researcher page (?validate=1): during a consented call, the researcher counts the sources on the participant's
@@ -598,11 +706,14 @@ function validate(){
   document.getElementById("f").onsubmit = e => {
     e.preventDefault();
     const pid = document.getElementById("pid").value.trim();
-    if(!/^P[0-9a-f]{8}$/.test(pid)) return fail("The study code looks like P followed by 8 letters or digits.");
+    if(!/^P[0-9a-f]{8}$/.test(pid)) return fail("The study code looks like P followed by 8 letters or digits.", document.getElementById("pid"));
     const items = [...document.querySelectorAll(".vrow")].map(r => ({ id:r.querySelector("select").value,
       n_sources:intOrNull(r.querySelector('[name="n_sources"]').value), n_memory:intOrNull(r.querySelector('[name="n_memory"]').value), n_pastchat:intOrNull(r.querySelector('[name="n_pastchat"]').value) }))
       .filter(x => x.n_sources !== null);
     if(!items.length || items.some(x => Number.isNaN(x.n_sources))) return fail("Enter a whole number of sources for at least one prompt.");
+    if(items.some(x => Number.isNaN(x.n_memory) || Number.isNaN(x.n_pastchat))) return fail("Memory and Past chat counts must be whole numbers.");
+    if(items.some(x => (x.n_memory ?? 0) > x.n_sources || (x.n_pastchat ?? 0) > x.n_sources || ((x.n_memory ?? 0) + (x.n_pastchat ?? 0) > x.n_sources))) return fail("Memory and Past chat counts cannot exceed the number of sources.");
+    if(new Set(items.map(x => x.id)).size !== items.length) return fail("Each prompt can only appear once in a validation file.");
     downloadText(JSON.stringify({ schema:SCHEMA, type:"validation", participant_id:pid, items }, null, 2), `validation-${pid}.json`);
   };
 }
@@ -610,10 +721,10 @@ function validate(){
 if(params.get("validate") === "1"){ validate(); }
 else {
   // A saved session that no longer matches the configured version is replaced if it has no answers yet.
-  // ?all=1 is the fixed-order pilot version (asks first if answers exist). ?reset=1 starts over once.
-  const wantAll = params.get("all") === "1";
-  const fits = wantAll ? S.mode === "all" : (S.mode === "all" || S.mode === (CONFIG.perParticipant ? "sample" : "all_random"));
-  const switchMode = !fits && (!S.prompts.some(p => p.done) || (wantAll && confirm("Switch to the fixed-order pilot version? This clears the answers saved in this browser.")));
+  // ?all=1 is the fixed-order pilot version; ?test=1 marks a test run; ?reset=1 starts over once.
+  const wantAll = params.get("all") === "1", wantTest = params.get("test") === "1";
+  const fits = wantTest ? S.mode === "test" : wantAll ? S.mode === "all" : (S.mode === "all" || S.mode === (CONFIG.perParticipant ? "sample" : "all_random"));
+  const switchMode = !fits && (!S.prompts.some(p => p.done) || ((wantAll || wantTest) && confirm(`Switch to ${wantTest ? "test mode" : "the fixed-order pilot version"}? This clears the answers saved in this browser.`)));
   if(params.get("reset") === "1" || switchMode){ try{ localStorage.removeItem(KEY); }catch(e){} S = fresh(); }
   if(params.has("reset")){ params.delete("reset"); try{ history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "")); }catch(e){} }
   save(); render();
