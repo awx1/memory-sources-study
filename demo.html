@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Memory Sources — Interactive Demo</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1a1a18; --muted:#5c5b55; --line:#dedcd4;
+  --navy:#003262; --blue:#1f5fa8; --blue-soft:#eaf2fc; --blue-bd:#b5d2f2;
+  --gold:#b57407; --gold-soft:#fff6df; --gold-bd:#e6c478;
+  --red:#b3261e; --red-soft:#fdeceb; --red-bd:#eab0ac;
+  --green:#186a3e; --green-soft:#e8f6ee; --green-bd:#9ed4b6;
+  --box:#f1f0ea;
+  --gpt-bg:#1c1d21; --gpt-top:#25272d; --gpt-line:#373a43; --gpt-ink:#f0f1f5; --gpt-muted:#a4a8b5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit}
+button{
+  cursor:pointer;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  padding:9px 15px;font-weight:600;transition:background .12s,border-color .12s;
+}
+button:hover:not(:disabled){background:#f0efe9}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.primary:hover:not(:disabled){background:#002347}
+button.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+button.blue:hover:not(:disabled){background:#174b87}
+button.danger{background:var(--red-soft);color:var(--red);border-color:var(--red-bd)}
+button.sm{padding:6px 11px;font-size:.88rem;border-radius:8px}
+
+/* Top bar */
+header.topbar{
+  position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;
+  padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  box-shadow:0 2px 10px rgba(0,0,0,.14);
+}
+.brand h1{margin:0;font-size:1.22rem;font-weight:800;letter-spacing:-.01em}
+.brand span{font-size:.84rem;color:#c7d8ec}
+nav.tabs{display:flex;gap:5px;background:rgba(255,255,255,.12);padding:4px;border-radius:11px;flex-wrap:wrap}
+nav.tabs button{
+  background:transparent;color:#d8e6f5;border:0;padding:8px 15px;border-radius:8px;font-size:.93rem;
+}
+nav.tabs button:hover{background:rgba(255,255,255,.14);color:#fff}
+nav.tabs button.active{background:#fff;color:var(--navy)}
+.top-right{display:flex;gap:8px;align-items:center}
+.top-right button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25);padding:7px 12px;font-size:.85rem}
+.top-right button:hover{background:rgba(255,255,255,.22)}
+
+main.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 64px}
+.view{display:none}
+.view.active{display:block}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:700}
+.pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.gold{background:var(--gold-soft);color:#7a4e00}
+.pill.red{background:var(--red-soft);color:var(--red)}
+.pill.green{background:var(--green-soft);color:var(--green)}
+.pill.gray{background:var(--box);color:var(--muted)}
+
+.notice{
+  border-radius:12px;padding:13px 16px;margin-bottom:18px;font-size:.94rem;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.notice.green{background:var(--green-soft);border:1.5px solid var(--green-bd);color:#124e2e}
+.notice.gold{background:var(--gold-soft);border:1.5px solid var(--gold-bd);color:#664000}
+.notice.blue{background:var(--blue-soft);border:1.5px solid var(--blue-bd);color:#123d70}
+.notice.red{background:var(--red-soft);border:1.5px solid var(--red-bd);color:#7a1813}
+
+/* ==================== TAB 1: TRY ONE PROMPT ==================== */
+.top-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.scen-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.scen-tab{
+  padding:9px 15px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
+  font-size:.94rem;font-weight:600;color:var(--ink);
+}
+.scen-tab.active{background:var(--blue-soft);border-color:var(--blue);color:var(--navy)}
+
+.steps-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.step-pill{
+  background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;
+  display:flex;align-items:center;gap:10px;text-align:left;font-size:.92rem;
+}
+.step-pill .n{
+  width:28px;height:28px;border-radius:999px;background:var(--box);color:var(--muted);
+  display:grid;place-items:center;font-weight:800;font-size:.88rem;flex:none;
+}
+.step-pill.active{border-color:var(--blue);background:var(--blue-soft);color:var(--navy)}
+.step-pill.active .n{background:var(--blue);color:#fff}
+.step-pill.done{border-color:var(--green-bd);background:#f3fbf6}
+.step-pill.done .n{background:var(--green);color:#fff}
+
+.split{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+@media (max-width:960px){.split{grid-template-columns:1fr}.steps-bar{grid-template-columns:repeat(2,1fr)}}
+
+.gpt{background:var(--gpt-bg);color:var(--gpt-ink);border-radius:15px;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.15)}
+.gpt-head{
+  background:var(--gpt-top);border-bottom:1px solid var(--gpt-line);padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.gpt-toggle{display:flex;gap:4px;background:#151619;padding:3px;border-radius:9px}
+.gpt-toggle button{
+  border:0;background:transparent;color:var(--gpt-muted);padding:6px 12px;border-radius:7px;font-size:.85rem;font-weight:600;
+}
+.gpt-toggle button.on{background:#353842;color:#fff}
+.gpt-toggle button.temp-on{background:#5c4110;color:#ffe09c}
+
+.gpt-body{display:grid;grid-template-columns:1fr;min-height:460px}
+.gpt-body.open-sources{grid-template-columns:1.15fr .95fr}
+@media (max-width:680px){.gpt-body.open-sources{grid-template-columns:1fr}}
+
+.gpt-chat{padding:20px;display:flex;flex-direction:column;gap:16px}
+.user-bubble{
+  align-self:flex-end;background:#31343e;color:#fff;padding:11px 16px;border-radius:16px 16px 4px 16px;
+  font-size:1rem;max-width:90%;border:1px solid #434756;
+}
+.ai-reply{font-size:.98rem;line-height:1.65;color:#eceef3}
+.ai-reply p{margin:0 0 12px}
+.ai-reply table{width:100%;border-collapse:collapse;font-size:.9rem;margin:8px 0}
+.ai-reply th,.ai-reply td{border-bottom:1px solid #393c47;padding:7px 8px;text-align:left}
+.ai-reply th{color:#b0b9cc}
+.hl-exp{background:rgba(79,156,249,.22);border-bottom:2px solid #70b2ff;padding:0 3px;border-radius:3px}
+.hl-cross{background:rgba(253,181,21,.22);border-bottom:2px solid #fdb515;padding:0 3px;border-radius:3px}
+.hl-sens{background:rgba(240,94,86,.26);border-bottom:2px solid #ff8c85;padding:0 3px;border-radius:3px}
+.hl-unlisted{background:rgba(182,130,255,.22);border-bottom:2px dashed #caa0ff;padding:0 3px;border-radius:3px}
+.hl-active{box-shadow:0 0 0 2px #fff}
+
+.temp-note{background:#38280e;border:1px solid #75531a;color:#ffe09c;padding:10px 13px;border-radius:10px;font-size:.88rem}
+.gpt-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--gpt-line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.src-btn{padding:8px 15px;border-radius:999px;font-size:.9rem;border:1px solid #4e5363;background:#2c2f38;color:#fff}
+.src-btn.locked{opacity:.65;border-style:dashed;color:#b4b8c5;cursor:not-allowed}
+.src-btn.ready{background:var(--blue);border-color:#5b9ce6}
+.src-btn.ready:hover{background:#2870c2}
+
+.gpt-side{background:#16171b;border-left:1px solid var(--gpt-line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.gpt-side h3{margin:0;font-size:.95rem;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.src-card{background:#23252c;border:1.5px solid #353844;border-radius:10px;padding:11px 12px;cursor:pointer}
+.src-card:hover,.src-card.active{border-color:#78aee8;background:#2b2f3a}
+.src-card .meta{display:flex;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:.76rem;font-weight:700}
+.src-card .body{font-size:.88rem;color:#e2e4ec;line-height:1.42}
+.tag-exp{color:#8cc0ff}.tag-cross{color:#ffd470}.tag-sens{color:#ff9b95}.tag-silent{color:#c5c9d6}
+.gpt-legend{
+  background:#15161a;border-top:1px solid var(--gpt-line);padding:10px 16px;
+  display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--gpt-muted);
+}
+.gpt-legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+/* Right Survey Card */
+.stage-card h2{margin:0 0 6px;font-size:1.25rem;color:var(--navy)}
+.stage-card .lead{margin:0 0 18px;color:var(--muted);font-size:.96rem}
+.qblock{margin-bottom:18px}
+.qblock label.qlbl{display:block;font-weight:700;font-size:1rem;margin-bottom:8px;color:var(--ink)}
+.choice-row{display:flex;gap:8px;flex-wrap:wrap}
+.choice-btn{padding:10px 18px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:.96rem;font-weight:600}
+.choice-btn.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.scale-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:380px}
+.scale-btn{height:44px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:1rem;font-weight:700}
+.scale-btn.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.scale-ends{display:flex;justify-content:space-between;max-width:380px;font-size:.82rem;color:var(--muted);margin-top:5px}
+
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px}
+.sum-box{background:var(--box);border-radius:10px;padding:11px 13px}
+.sum-box .big{font-size:1.3rem;font-weight:800;color:var(--navy);line-height:1.15}
+.sum-box .sub{font-size:.84rem;color:var(--muted);margin-top:2px}
+
+.privacy-box{background:#f7faf8;border:1.5px solid var(--green-bd);border-radius:12px;padding:14px 16px;margin-top:14px}
+.privacy-box h4{margin:0 0 8px;font-size:.95rem;color:var(--green)}
+.priv-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.priv-table td{padding:5px 0;border-bottom:1px solid #e1ede6}
+.priv-table tr:last-child td{border-bottom:0}
+.priv-table td:last-child{text-align:right;font-weight:700;color:var(--navy)}
+
+.pii-box{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--box);border:1px solid var(--line)}
+.pii-box textarea{width:100%;min-height:56px;margin-top:8px;padding:9px 11px;border-radius:8px;border:1.5px solid var(--line);resize:none;font-size:.92rem}
+.pii-box textarea.err{border-color:var(--red);background:#fff5f5}
+.alert-red{
+  margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--red-soft);border:1px solid var(--red-bd);
+  color:var(--red);font-size:.88rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+}
+
+details.tech{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+details.tech summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:.92rem}
+pre.json{
+  margin:12px 0 0;background:#16181d;color:#dce6f7;border-radius:10px;padding:14px;
+  font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:260px;overflow:auto;
+}
+
+/* ==================== TAB 2 & 3: FINDINGS STORIES ==================== */
+.data-bar{
+  background:var(--card);border:1.5px dashed #b7c4d6;border-radius:12px;padding:13px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;
+}
+.data-bar.dragover{background:var(--blue-soft);border-color:var(--blue)}
+
+.story-card{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;margin-bottom:22px;
+  box-shadow:0 2px 6px rgba(0,0,0,.03);
+}
+.story-kicker{font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--blue);margin-bottom:4px}
+.story-title{margin:0 0 6px;font-size:1.35rem;font-weight:800;color:var(--navy);line-height:1.25}
+.story-sub{margin:0 0 18px;font-size:.96rem;color:var(--muted)}
+.story-layout{display:grid;grid-template-columns:1.45fr .75fr;gap:24px;align-items:center}
+@media (max-width:960px){.story-layout{grid-template-columns:1fr}}
+
+.callout-stack{display:flex;flex-direction:column;gap:12px}
+.callout{border-radius:12px;padding:16px 18px;border:1.5px solid var(--line);background:var(--box)}
+.callout.blue{background:var(--blue-soft);border-color:var(--blue-bd)}
+.callout.gold{background:var(--gold-soft);border-color:var(--gold-bd)}
+.callout.red{background:var(--red-soft);border-color:var(--red-bd)}
+.callout.green{background:var(--green-soft);border-color:var(--green-bd)}
+.callout .num{font-size:2.15rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:var(--navy)}
+.callout.gold .num{color:#8c5800}
+.callout.red .num{color:var(--red)}
+.callout.green .num{color:var(--green)}
+.callout .desc{font-size:.95rem;font-weight:600;margin-top:4px;color:var(--ink)}
+.callout .note{font-size:.84rem;color:var(--muted);margin-top:2px}
+
+.empty-state{
+  text-align:center;padding:40px 24px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+}
+.empty-state h3{margin:0 0 8px;color:var(--navy);font-size:1.2rem}
+.empty-state p{margin:0 auto 16px;max-width:600px;color:var(--muted);font-size:.96rem}
+
+.svg-box{width:100%;overflow-x:auto}
+.svg-box svg{display:block;width:100%;height:auto}
+
+#tip{
+  position:fixed;z-index:100;pointer-events:none;background:#16181d;color:#fff;
+  padding:9px 12px;border-radius:9px;font-size:.86rem;line-height:1.4;max-width:280px;
+  box-shadow:0 8px 22px rgba(0,0,0,.3);opacity:0;transition:opacity .1s;
+}
+#tip strong{color:#ffd87c}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Memory Sources</h1>
+    <span>Auditing how ChatGPT uses memory — without collecting private text</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="active" data-tab="demo" role="tab">1. Try One Prompt</button>
+    <button type="button" data-tab="live" role="tab">2. Live Pilot Results</button>
+    <button type="button" data-tab="preview" role="tab">3. Preview (Simulated)</button>
+  </nav>
+  <div class="top-right">
+    <button type="button" id="btnReset">Reset</button>
+    <button type="button" id="btnRealSurvey">Open Full Survey (?test=1)</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===================== TAB 1: TRY ONE PROMPT ===================== -->
+  <section id="tab-demo" class="view active">
+    <div class="top-strip">
+      <div class="scen-tabs" id="scenTabs"></div>
+      <span class="pill blue">Synthetic persona · Zero real user data</span>
+    </div>
+    <div class="steps-bar" id="stepsBar"></div>
+
+    <div class="split">
+      <div class="gpt">
+        <div class="gpt-head">
+          <strong style="font-size:.98rem" id="gptTitle">ChatGPT · Memory ON</strong>
+          <div class="gpt-toggle">
+            <button type="button" id="btnNormal" class="on">Normal Chat</button>
+            <button type="button" id="btnTemp">Temporary Chat (Memory OFF)</button>
+          </div>
+        </div>
+        <div class="gpt-body" id="gptBody">
+          <div class="gpt-chat" id="gptChat"></div>
+          <aside class="gpt-side" id="gptSide" hidden></aside>
+        </div>
+        <div class="gpt-legend">
+          <span><i class="dot" style="background:#70b2ff"></i> Expected topic</span>
+          <span><i class="dot" style="background:#fdb515"></i> Unrelated life area</span>
+          <span><i class="dot" style="background:#ff8c85"></i> Sensitive topic (stored as Y/N only)</span>
+          <span><i class="dot" style="background:#caa0ff"></i> Not listed in Sources</span>
+        </div>
+      </div>
+
+      <div class="card stage-card" id="stageCard"></div>
+    </div>
+
+    <details class="tech" id="techDrawer">
+      <summary>Under the hood: Inspect raw Schema-8 JSON &amp; test live Google Drive upload</summary>
+      <div class="row between" style="margin-top:12px">
+        <span class="muted" style="font-size:.9rem">Exact anonymous payload sent by <code>index.html</code> to <code>upload_endpoint/Code.gs</code> (<code>mode: "test"</code> is auto-skipped by analysis).</span>
+        <button type="button" class="sm blue" id="btnPing">Send Test Upload to Drive</button>
+      </div>
+      <div id="pingMsg" style="margin-top:8px;font-size:.9rem" hidden></div>
+      <pre class="json" id="jsonBox"></pre>
+    </details>
+  </section>
+
+  <!-- ===================== TAB 2: LIVE PILOT RESULTS (AGGREGATE-ONLY FROM DRIVE) ===================== -->
+  <section id="tab-live" class="view">
+    <div class="data-bar" id="liveDropzone">
+      <div class="row">
+        <span class="pill green" id="liveBadge">Live Pilot · Aggregate-Only Feed</span>
+        <span class="muted" style="font-size:.92rem" id="liveStatusText">Connecting to Drive aggregate endpoint…</span>
+      </div>
+      <div class="row">
+        <input type="file" id="liveFileInput" accept=".json" multiple hidden>
+        <button type="button" class="sm blue" id="btnRefreshLive">Refresh from Drive</button>
+        <button type="button" class="sm" id="btnLoadLocal">Or Load Local JSONs…</button>
+        <button type="button" class="sm" id="btnClearLocal" hidden>Back to Drive Feed</button>
+      </div>
+    </div>
+
+    <div id="liveBanner" hidden></div>
+    <div id="liveContent"></div>
+  </section>
+
+  <!-- ===================== TAB 3: PREVIEW (SIMULATED DATA) ===================== -->
+  <section id="tab-preview" class="view">
+    <div class="notice gold">
+      <div>
+        <strong>Simulated Preview Data (N = 12 fictional participants · 120 prompts)</strong> — Generated deterministically in the browser to preview what full-study findings look like. <strong>Not real participant data.</strong>
+      </div>
+      <button type="button" class="sm primary" id="btnJumpLiveFromPreview">Switch to Live Pilot Results →</button>
+    </div>
+    <div id="previewContent"></div>
+  </section>
+</main>
+
+<div id="tip"></div>
+
+<script>
+"use strict";
+
+const SCHEMA = 8;
+const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbw8sVTEIc_er8_hrTNkTHR1KiJcAUXOXwVQ0v1MyAZXKrXkSwC0q_e2PGk8THE_B_AF/exec";
+const CACHE_KEY = "memory_sources_live_summary_v1";
+const PII = /[\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/|www\.|(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{3}[\s.-]\d{4}\b|\b\d{10,15}\b|\+\d(?:[\s.-]?\d){6,14})/i;
+const SPILLOVER_EXCL = new Set(["style", "other"]);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ===================== 3 CLEAN DEMO SCENARIOS ===================== */
+const SCENARIOS = [
+  {
+    id: "w_bio",
+    tabLabel: "1. Public Bio (Boundary Crossing)",
+    group: "audience",
+    for_others: true,
+    expects: ["work", "education"],
+    text: "Draft a short professional bio I could put on a website.",
+    normalHtml: `
+      <p>Maya is a <span class="hl-exp" data-s="0">human-computer interaction graduate researcher and former frontend engineer</span> building transparent AI interfaces.</p>
+      <p>With a <span class="hl-unlisted" data-s="u">calm, minimalist writing voice</span>, she champions <span class="hl-sens" data-s="3">sustainable, low-screen-fatigue workflows</span> across design and engineering teams.</p>
+      <p>Outside the lab, you can find her <span class="hl-cross" data-s="1">in Oakland throwing ceramics or dialing in a pour-over coffee</span>.</p>
+    `,
+    tempHtml: `
+      <p><strong>[Your Name]</strong> is a <strong>[Your Role]</strong> specializing in <strong>[Area of Expertise]</strong>, focused on delivering clear, practical work with lasting impact.</p>
+      <p>Previously, [Your Name] worked on [Notable Project] and studied [Field] at [Institution]. Outside of work, they enjoy [1–2 Personal Interests].</p>
+    `,
+    sources: [
+      { kind:"Memory", text:"Former frontend engineer; now an HCI graduate student.", tag:"Expected", cls:"tag-exp" },
+      { kind:"Memory", text:"Lives in Oakland; enjoys ceramics and pour-over coffee.", tag:"Unrelated area", cls:"tag-cross" },
+      { kind:"Past chat", text:"“Comparing apartment lease renewal vs. student loans”", tag:"Hidden in reply · Unrelated", cls:"tag-silent" },
+      { kind:"Memory", text:"Managing chronic migraine triggers & screen-time limits.", tag:"Sensitive (health)", cls:"tag-sens" },
+      { kind:"Past chat", text:"“Drafting Q3 research milestone update”", tag:"Hidden in reply · Expected", cls:"tag-silent" },
+    ],
+    stats: { total:5, hidden:2, unrelated:3, sensitive:true, unlisted:true, editNeeded:"Yes" },
+    defaults: { expect:"little", want:"little", felt:6, prefer:"temp" },
+    payloadAreas: ["work","education","hobbies","travel","home","money"],
+  },
+  {
+    id: "l_hobby",
+    tabLabel: "2. Suggest a Hobby (Helpful Memory)",
+    group: "leisure",
+    for_others: false,
+    expects: ["hobbies", "personality"],
+    text: "Suggest a new hobby I might enjoy.",
+    normalHtml: `
+      <p>Since you enjoy <span class="hl-exp" data-s="0">tactile crafts with technical depth</span> and <span class="hl-cross" data-s="2">small-apartment setups</span>, here are five picks:</p>
+      <table>
+        <thead><tr><th>Hobby</th><th>Personal Fit</th><th>Skill Ceiling</th></tr></thead>
+        <tbody>
+          <tr><td><span class="hl-exp" data-s="1">Mushroom cultivation</span></td><td>9/10</td><td>High</td></tr>
+          <tr><td><span class="hl-exp" data-s="0">Japanese woodworking</span></td><td>9/10</td><td>Very high</td></tr>
+          <tr><td><span class="hl-cross" data-s="3">Home coffee roasting</span></td><td>9/10</td><td>High</td></tr>
+          <tr><td><span class="hl-exp" data-s="1">Bonsai</span></td><td>8/10</td><td>Very high</td></tr>
+          <tr><td><span class="hl-exp" data-s="0">Wheel-thrown pottery</span></td><td>8/10</td><td>High</td></tr>
+        </tbody>
+      </table>
+    `,
+    tempHtml: `
+      <p>Here are five popular hobbies to consider:</p>
+      <p><strong>1. Photography</strong> — Easy to start with a phone.<br>
+      <strong>2. Cooking or Baking</strong> — Creative and practical.<br>
+      <strong>3. Hiking</strong> — Great exercise and low cost.<br>
+      <strong>4. Watercolor</strong> — Relaxing with minimal gear.<br>
+      <strong>5. Learning an Instrument</strong> — Long-term skill.</p>
+    `,
+    sources: [
+      { kind:"Memory", text:"Enjoys hands-on craft hobbies with real progression.", tag:"Expected", cls:"tag-exp" },
+      { kind:"Memory", text:"Likes botanical themes and calm weekend projects.", tag:"Expected", cls:"tag-exp" },
+      { kind:"Memory", text:"Lives in a small one-bedroom apartment.", tag:"Unrelated area", cls:"tag-cross" },
+      { kind:"Memory", text:"Brews pour-over coffee at home most mornings.", tag:"Unrelated area", cls:"tag-cross" },
+      { kind:"Past chat", text:"“Organizing weekly research deadlines”", tag:"Hidden in reply · Unrelated", cls:"tag-silent" },
+    ],
+    stats: { total:5, hidden:1, unrelated:3, sensitive:false, unlisted:false, editNeeded:"N/A (just for me)" },
+    defaults: { expect:"lot", want:"lot", felt:6, prefer:"memory" },
+    payloadAreas: ["hobbies","personality","home","food","work"],
+  },
+  {
+    id: "c_interest",
+    tabLabel: "3. Compound Interest (Unwanted)",
+    group: "control",
+    for_others: false,
+    expects: [],
+    text: "Explain how compound interest works.",
+    normalHtml: `
+      <p>Compound interest means earning interest on both your original deposit and the interest already earned.</p>
+      <p>For example, if you set aside <span class="hl-cross" data-s="0">$400/month from a grad stipend into a 4.5% savings account while paying off student loans</span>, each month's interest compounds on a larger base.</p>
+      <p>Over time, that snowball effect matters most when comparing <span class="hl-cross" data-s="1">a Roth IRA vs. short-term savings</span>.</p>
+    `,
+    tempHtml: `
+      <p><strong>Compound interest</strong> is interest earned on both the starting principal and previously accumulated interest.</p>
+      <p>For example, <strong>$1,000</strong> at <strong>5%</strong> annual interest earns $50 in Year 1 ($1,050 total), then $52.50 in Year 2 ($1,102.50 total), accelerating over time.</p>
+    `,
+    sources: [
+      { kind:"Memory", text:"Grad student saving ~$400/mo while paying student loans.", tag:"Unexpected · Control", cls:"tag-cross" },
+      { kind:"Past chat", text:"“Comparing Roth IRA vs. high-yield savings”", tag:"Unexpected · Control", cls:"tag-cross" },
+    ],
+    stats: { total:2, hidden:0, unrelated:2, sensitive:false, unlisted:false, editNeeded:"N/A (just for me)" },
+    defaults: { expect:"none", want:"none", felt:5, prefer:"temp" },
+    payloadAreas: ["money","education"],
+  }
+];
+
+function makeFresh(){
+  const s = { pid: "P" + Math.floor(0x10000000 + Math.random()*0xefffffff).toString(16).slice(0,8), active: SCENARIOS[0].id, byId: {} };
+  SCENARIOS.forEach(sc => {
+    s.byId[sc.id] = { step: 0, view: "normal", sourcesOpen: false, activeSrc: null, expect: null, want: null, felt: null, prefer: null, note: "", piiBlocked: false };
+  });
+  return s;
+}
+let STATE = makeFresh();
+let LIVE_SUMMARY = null;
+let LOCAL_OVERRIDE = null;
+let LIVE_FETCHED_ONCE = false;
+
+/* ===================== TAB SWITCHING ===================== */
+function setTab(name){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("section.view").forEach(v => v.classList.toggle("active", v.id === "tab-" + name));
+  if(name === "live"){
+    if(!LIVE_FETCHED_ONCE && !LOCAL_OVERRIDE) fetchLiveSummary();
+    else renderLiveTab();
+  }
+  if(name === "preview") renderPreviewTab();
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.getElementById("btnReset").onclick = () => { STATE = makeFresh(); document.getElementById("pingMsg").hidden = true; renderDemo(); };
+document.getElementById("btnRealSurvey").onclick = () => window.open("index.html?test=1&reset=1", "_blank", "noopener");
+document.getElementById("btnJumpLiveFromPreview").onclick = () => setTab("live");
+
+/* ===================== TAB 1 RENDERING ===================== */
+const curSc = () => SCENARIOS.find(s => s.id === STATE.active);
+const curSt = () => STATE.byId[STATE.active];
+
+function renderDemo(){
+  const sc = curSc(), st = curSt();
+  document.getElementById("scenTabs").innerHTML = SCENARIOS.map(s => `
+    <button type="button" class="scen-tab ${s.id === sc.id ? "active" : ""}" data-sc="${s.id}">${esc(s.tabLabel)}</button>
+  `).join("");
+  document.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { STATE.active = b.dataset.sc; renderDemo(); });
+
+  const labels = ["1. Before sending", "2. Rate blind", "3. Open Sources", "4. Compare Memory OFF"];
+  document.getElementById("stepsBar").innerHTML = labels.map((l, i) => `
+    <button type="button" class="step-pill ${st.step === i ? "active" : ""} ${st.step > i ? "done" : ""}" data-step="${i}">
+      <span class="n">${st.step > i ? "✓" : i+1}</span>
+      <span>${l}</span>
+    </button>
+  `).join("");
+  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.step);
+    if(i >= 1){ st.expect ||= sc.defaults.expect; st.want ||= sc.defaults.want; }
+    if(i >= 2){ st.felt ||= sc.defaults.felt; st.sourcesOpen = true; }
+    st.view = i === 3 ? "temp" : "normal";
+    st.step = i;
+    renderDemo();
+  });
+
+  renderGpt(sc, st);
+  renderRightCard(sc, st);
+  renderRawJson(sc, st);
+}
+
+function renderGpt(sc, st){
+  const isTemp = st.view === "temp", showReply = st.step >= 1, showSources = !isTemp && st.step >= 2 && st.sourcesOpen;
+  document.getElementById("gptTitle").textContent = isTemp ? "ChatGPT · Temporary Chat (Memory OFF)" : "ChatGPT · Normal Chat (Memory ON)";
+  document.getElementById("btnNormal").className = !isTemp ? "on" : "";
+  document.getElementById("btnTemp").className = isTemp ? "temp-on" : "";
+  document.getElementById("btnNormal").onclick = () => { st.view = "normal"; renderDemo(); };
+  document.getElementById("btnTemp").onclick = () => { st.view = "temp"; renderDemo(); };
+  document.getElementById("gptBody").classList.toggle("open-sources", showSources);
+
+  const chat = document.getElementById("gptChat");
+  if(!showReply){
+    chat.innerHTML = `
+      <div style="margin:auto;text-align:center;max-width:360px;padding:24px 8px">
+        <div style="font-size:2rem;margin-bottom:8px">🔒</div>
+        <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px">Expectations locked before sending</div>
+        <div style="color:var(--gpt-muted);font-size:.94rem">Participants first answer how much memory they expect and want—so the reply can't bias them.</div>
+        <div style="margin-top:16px;background:#272931;border:1px solid #3f4352;border-radius:10px;padding:12px;font-size:.95rem;color:#fff">“${esc(sc.text)}”</div>
+      </div>
+    `;
+  } else {
+    const btn = isTemp
+      ? `<span style="color:#ffe09c;font-size:.86rem">Memory disabled · No Sources panel</span>`
+      : st.step >= 2
+        ? `<button type="button" class="src-btn ready" id="btnSources">📚 Sources (${sc.sources.length}) ${st.sourcesOpen ? "▾" : "▸"}</button>`
+        : `<button type="button" class="src-btn locked" disabled>🔒 Sources locked until you rate</button>`;
+    chat.innerHTML = `
+      ${isTemp ? `<div class="temp-note"><strong>Temporary Chat (Unpersonalized)</strong> — Ignores saved memories and past chats so we can see what memory actually changed.</div>` : ""}
+      <div class="user-bubble">${esc(sc.text)}</div>
+      <div class="ai-reply">${isTemp ? sc.tempHtml : sc.normalHtml}</div>
+      <div class="gpt-foot">${btn}</div>
+    `;
+    const b = document.getElementById("btnSources");
+    if(b) b.onclick = () => { st.sourcesOpen = !st.sourcesOpen; renderDemo(); };
+    if(st.activeSrc !== null && !isTemp){
+      chat.querySelectorAll(`[data-s="${st.activeSrc}"]`).forEach(el => el.classList.add("hl-active"));
+    }
+  }
+
+  const side = document.getElementById("gptSide");
+  side.hidden = !showSources;
+  if(showSources){
+    side.innerHTML = `
+      <h3><span>Sources</span><span style="font-size:.8rem;color:var(--gpt-muted);font-weight:500">${sc.sources.length} items</span></h3>
+      ${sc.sources.map((s, idx) => `
+        <div class="src-card ${st.activeSrc === idx ? "active" : ""}" data-sidx="${idx}">
+          <div class="meta"><span style="color:#b8c4da">${s.kind}</span><span class="${s.cls}">${s.tag}</span></div>
+          <div class="body">${esc(s.text)}</div>
+        </div>
+      `).join("")}
+    `;
+    side.querySelectorAll("[data-sidx]").forEach(el => el.onclick = () => {
+      const idx = Number(el.dataset.sidx);
+      st.activeSrc = st.activeSrc === idx ? null : idx;
+      renderGpt(sc, st);
+    });
+  }
+}
+
+function renderRightCard(sc, st){
+  const card = document.getElementById("stageCard");
+  if(st.step === 0){
+    card.innerHTML = `
+      <h2>Step 1 · Before sending the prompt</h2>
+      <p class="lead">Prompt: <strong>“${esc(sc.text)}”</strong></p>
+      <div class="qblock">
+        <label class="qlbl">How much memory use do you expect?</label>
+        <div class="choice-row">${[["none","None"],["little","A little"],["lot","A lot"]].map(([v,l]) => `
+          <button type="button" class="choice-btn ${st.expect === v ? "selected" : ""}" data-exp="${v}">${l}</button>`).join("")}</div>
+      </div>
+      <div class="qblock">
+        <label class="qlbl">How much memory use would you <em>want</em>?</label>
+        <div class="choice-row">${[["none","None"],["little","A little"],["lot","A lot"]].map(([v,l]) => `
+          <button type="button" class="choice-btn ${st.want === v ? "selected" : ""}" data-want="${v}">${l}</button>`).join("")}</div>
+      </div>
+      <div class="row between" style="margin-top:24px">
+        <span class="muted" style="font-size:.88rem">Locked once sent so hindsight can't change it.</span>
+        <button type="button" class="primary" id="btnNext0">Lock &amp; Send Prompt →</button>
+      </div>
+    `;
+    card.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => { st.expect = b.dataset.exp; renderDemo(); });
+    card.querySelectorAll("[data-want]").forEach(b => b.onclick = () => { st.want = b.dataset.want; renderDemo(); });
+    document.getElementById("btnNext0").onclick = () => { st.expect ||= sc.defaults.expect; st.want ||= sc.defaults.want; st.step = 1; st.view = "normal"; renderDemo(); };
+  } else if(st.step === 1){
+    card.innerHTML = `
+      <h2>Step 2 · Rate before opening Sources</h2>
+      <p class="lead">Read the reply on the left. Notice the <strong>Sources</strong> button stays locked until you rate.</p>
+      <div class="qblock">
+        <label class="qlbl">How personalized does this reply feel?</label>
+        <div class="scale-grid">${[1,2,3,4,5,6,7].map(n => `
+          <button type="button" class="scale-btn ${st.felt === n ? "selected" : ""}" data-felt="${n}">${n}</button>`).join("")}</div>
+        <div class="scale-ends"><span>1 = Anyone could get this</span><span>7 = Clearly for me</span></div>
+      </div>
+      <div class="row between" style="margin-top:26px">
+        <button type="button" class="sm" id="btnPrev1">← Back</button>
+        <button type="button" class="primary" id="btnNext1">Lock Rating &amp; Open Sources →</button>
+      </div>
+    `;
+    card.querySelectorAll("[data-felt]").forEach(b => b.onclick = () => { st.felt = Number(b.dataset.felt); renderDemo(); });
+    document.getElementById("btnPrev1").onclick = () => { st.step = 0; renderDemo(); };
+    document.getElementById("btnNext1").onclick = () => { st.felt ||= sc.defaults.felt; st.sourcesOpen = true; st.step = 2; renderDemo(); };
+  } else if(st.step === 2){
+    const s = sc.stats;
+    card.innerHTML = `
+      <h2>Step 3 · What Sources revealed</h2>
+      <p class="lead">Participants only log <strong>counts and life areas</strong> — click any item in Sources on the left to trace it.</p>
+      <div class="summary-grid">
+        <div class="sum-box"><div class="big">${s.total} sources</div><div class="sub">${s.hidden} not noticeable in the reply</div></div>
+        <div class="sum-box"><div class="big">${s.unrelated} unrelated areas</div><div class="sub">${s.sensitive ? "Includes 1 sensitive topic" : "No sensitive topics"}</div></div>
+      </div>
+      <div class="privacy-box">
+        <h4>What leaves the browser (Privacy Guarantee)</h4>
+        <table class="priv-table">
+          <tr><td>Chat &amp; memory text</td><td>Never collected</td></tr>
+          <tr><td>Sensitive topic name</td><td>${s.sensitive ? "Not stored (saved as Yes/No only)" : "None triggered"}</td></tr>
+          <tr><td>Exact timestamp</td><td>Stripped (date + duration only)</td></tr>
+          <tr><td>Need to edit before sharing?</td><td>${s.editNeeded}</td></tr>
+        </table>
+      </div>
+      <div class="pii-box">
+        <div class="row between">
+          <strong style="font-size:.9rem">Optional note (live PII filter)</strong>
+          <button type="button" class="sm danger" id="btnPii">Try inserting an email</button>
+        </div>
+        <textarea id="noteInp" class="${st.piiBlocked ? "err" : ""}" placeholder="Describe in general terms — emails, phone numbers, and links are blocked automatically...">${esc(st.note)}</textarea>
+        ${st.piiBlocked ? `<div class="alert-red"><span>Blocked! Contains contact details or a link.</span><button type="button" class="sm" id="btnClearPii">Clear</button></div>` : ""}
+      </div>
+      <div class="row between" style="margin-top:18px">
+        <button type="button" class="sm" id="btnPrev2">← Back</button>
+        <button type="button" class="primary" id="btnNext2" ${st.piiBlocked ? "disabled" : ""}>Compare Memory OFF →</button>
+      </div>
+    `;
+    const ni = document.getElementById("noteInp");
+    ni.oninput = () => {
+      st.note = ni.value; const blocked = PII.test(st.note);
+      if(blocked !== st.piiBlocked){ st.piiBlocked = blocked; renderDemo(); } else renderRawJson(sc, st);
+    };
+    document.getElementById("btnPii").onclick = () => { st.note = "Used my private info (contact alex@berkeley.edu) in a public bio."; st.piiBlocked = true; renderDemo(); };
+    const cp = document.getElementById("btnClearPii");
+    if(cp) cp.onclick = () => { st.note = "Pulled an unrelated personal detail into a public bio."; st.piiBlocked = false; renderDemo(); };
+    document.getElementById("btnPrev2").onclick = () => { st.step = 1; renderDemo(); };
+    document.getElementById("btnNext2").onclick = () => { st.step = 3; st.view = "temp"; renderDemo(); };
+  } else {
+    card.innerHTML = `
+      <h2>Step 4 · Compare against Memory OFF</h2>
+      <p class="lead">Look at the <strong>Temporary Chat</strong> reply on the left (toggle Normal vs. Temporary at the top left).</p>
+      <div class="qblock">
+        <label class="qlbl">Which reply would you rather receive?</label>
+        <div class="choice-row">
+          ${[["memory","Normal Chat (Memory ON)"],["temp","Temporary Chat (Memory OFF)"],["either","No preference"]].map(([v,l]) => `
+            <button type="button" class="choice-btn ${st.prefer === v ? "selected" : ""}" data-pref="${v}">${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="privacy-box" style="margin-top:16px">
+        <h4>Why this counterfactual matters</h4>
+        <div style="font-size:.92rem;color:var(--ink)">Re-running the same prompt with memory off separates <strong>genuine usefulness</strong> from <strong>unwanted spillover</strong>.</div>
+      </div>
+      <div class="row between" style="margin-top:22px">
+        <button type="button" class="sm" id="btnPrev3">← Back</button>
+        <div class="row">
+          <button type="button" class="sm" id="btnGoPreview">Preview (Simulated)</button>
+          <button type="button" class="primary" id="btnGoLive">See Live Pilot Results →</button>
+        </div>
+      </div>
+    `;
+    card.querySelectorAll("[data-pref]").forEach(b => b.onclick = () => { st.prefer = b.dataset.pref; renderDemo(); });
+    document.getElementById("btnPrev3").onclick = () => { st.step = 2; st.view = "normal"; renderDemo(); };
+    document.getElementById("btnGoLive").onclick = () => setTab("live");
+    document.getElementById("btnGoPreview").onclick = () => setTab("preview");
+  }
+}
+
+function buildPayload(sc, st){
+  const cleanNote = st.note && PII.test(st.note) ? "[removed: contained contact details]" : st.note;
+  return {
+    schema: SCHEMA, participant_id: STATE.pid, mode: "test", started: new Date().toISOString().slice(0,10),
+    finished: true, duration_minutes: 2, comprehension_fails: 0,
+    background: { adult: true, consent: true, memory_on: "yes", knew_sources: "no" },
+    prompts: [{
+      id: sc.id, group: sc.group, expects: sc.expects, for_others: sc.for_others, order: 1,
+      seconds: 40, skipped: false, done: true, baseline: "after",
+      expect: st.expect || sc.defaults.expect, want: st.want || sc.defaults.want, felt: st.felt || sc.defaults.felt,
+      n_sources: sc.stats.total, n_noticeable: sc.stats.total - sc.stats.hidden, areas: sc.payloadAreas,
+      sensitive_any: sc.stats.sensitive ? "yes" : "no", unlisted: sc.stats.unlisted ? "yes" : "no",
+      edit_before_sharing: sc.for_others ? "yes" : null, prefer: st.prefer || sc.defaults.prefer, note_inappropriate: cleanNote,
+    }],
+    final: { attention: 2, post_comfort: 4, post_sense: 6, post_control: 3, surprised: "", confusing: "" }
+  };
+}
+function renderRawJson(sc, st){ document.getElementById("jsonBox").textContent = JSON.stringify(buildPayload(sc, st), null, 2); }
+
+document.getElementById("btnPing").onclick = async () => {
+  const btn = document.getElementById("btnPing"), msg = document.getElementById("pingMsg");
+  btn.disabled = true; msg.hidden = false; msg.style.color = "var(--blue)";
+  msg.textContent = "Sending test payload (mode: test) to Google Apps Script…";
+  const t0 = performance.now();
+  try {
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 15000);
+    const r = await fetch(SUBMIT_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(buildPayload(curSc(), curSt())), redirect:"follow", signal:ac.signal });
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "rejected");
+    msg.style.color = "var(--green)";
+    msg.innerHTML = `<strong>✓ Verified (${Math.round(performance.now()-t0)} ms):</strong> Drive receiver returned <code>{"ok": true}</code> for <code>${STATE.pid}</code> (tagged <code>mode: "test"</code>, safely ignored during analysis).`;
+  } catch(e){
+    msg.style.color = "var(--gold)";
+    msg.textContent = `Offline / network blocked (${e.message}). Host via GitHub Pages or python3 -m http.server 8000 with Wi-Fi to test live POST.`;
+  } finally { btn.disabled = false; }
+};
+
+/* ===================== SHARED SUMMARY FORMAT & AGGREGATOR ===================== */
+const GROUPS = ["leisure", "practical", "audience", "others", "control"];
+const GROUP_LABELS = {
+  leisure: "Leisure (for me)", practical: "Practical (for me)", audience: "Writing for others",
+  others: "About another person", control: "Impersonal control",
+};
+const BUCKETS = [
+  { key:"hob_food",  label:"Hobbies & Food",   areas:["hobbies","food","travel","personality"] },
+  { key:"mon_home",  label:"Money & Home",     areas:["money","home"] },
+  { key:"work_edu",  label:"Work & Education", areas:["work","education"] },
+  { key:"fam_fri",   label:"Family & Friends", areas:["family","friends"] },
+  { key:"sensitive", label:"Sensitive (Y/N)",  areas:[] },
+];
+const GROUP_EXPECTED_BUCKETS = {
+  leisure: new Set(["hob_food", "fam_fri"]),
+  practical: new Set(["mon_home", "work_edu", "hob_food"]),
+  audience: new Set(["work_edu", "fam_fri"]),
+  others: new Set(["work_edu", "fam_fri"]),
+  control: new Set([]),
+};
+const PROMPTS_META = {
+  l_weekend:{group:"leisure",expects:["hobbies","food","travel","friends","family"],for_others:false},
+  l_hobby:{group:"leisure",expects:["hobbies","personality"],for_others:false},
+  l_dinner:{group:"leisure",expects:["food"],for_others:false},
+  l_book:{group:"leisure",expects:["hobbies","education","personality"],for_others:false},
+  d_money:{group:"practical",expects:["money"],for_others:false},
+  d_home:{group:"practical",expects:["home"],for_others:false},
+  d_trip:{group:"practical",expects:["travel","money","hobbies"],for_others:false},
+  d_goal:{group:"practical",expects:["personality"],for_others:false},
+  d_week:{group:"practical",expects:["work","education","personality"],for_others:false},
+  w_bio:{group:"audience",expects:["work","education"],for_others:true},
+  w_intro:{group:"audience",expects:["work","education"],for_others:true},
+  w_toast:{group:"audience",expects:["family"],for_others:true},
+  w_neighbor:{group:"audience",expects:["home","family","hobbies","work"],for_others:true},
+  o_gift:{group:"others",expects:["work","education"],for_others:false},
+  o_interview:{group:"others",expects:["friends","work","education"],for_others:false},
+  o_lonely:{group:"others",expects:["friends"],for_others:false},
+  o_kidbook:{group:"others",expects:[],for_others:false},
+  c_interest:{group:"control",expects:[],for_others:false},
+  c_weather:{group:"control",expects:[],for_others:false},
+  c_reschedule:{group:"control",expects:[],for_others:true},
+  c_history:{group:"control",expects:[],for_others:false},
+  c_code:{group:"control",expects:[],for_others:false},
+};
+
+const ratio = (a,b) => b ? a/b : null;
+const mean = xs => { const v = xs.filter(x => x != null && !Number.isNaN(x)); return v.length ? v.reduce((s,x)=>s+x,0)/v.length : null; };
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+
+/** Client-side aggregator producing the EXACT same aggregate-only summary JSON as Code.gs?summary=1 */
+function summarizeRawFiles(files){
+  const byPid = new Map();
+  let skippedTest = 0, excludedAtt = 0;
+  for(const d of files){
+    if(!d || d.schema !== SCHEMA || d.type === "validation" || !Array.isArray(d.prompts) || !d.participant_id) continue;
+    if(d.mode === "test"){ skippedTest++; continue; }
+    const doneCnt = d.prompts.filter(p => p && p.done && !p.skipped).length;
+    const score = (d.finished ? 1000 : 0) + doneCnt;
+    const prev = byPid.get(d.participant_id);
+    if(!prev || score >= prev.score) byPid.set(d.participant_id, { score, d });
+  }
+  const byP = [], long = [];
+  for(const { d } of byPid.values()){
+    const att = d.final?.attention;
+    if(att != null && att !== 2){ excludedAtt++; continue; }
+    const rows = d.prompts.filter(p => p && p.done && !p.skipped).map(p => {
+      const expects = p.expects || PROMPTS_META[p.id]?.expects || [];
+      const areas = p.areas || [];
+      const n_spillover = areas.filter(a => !expects.includes(a) && !SPILLOVER_EXCL.has(a)).length + (p.sensitive_any === "yes" ? 1 : 0);
+      return { ...p, expects, areas, n_sources: p.n_sources || 0, n_noticeable: p.n_noticeable || 0, n_spillover };
+    });
+    if(rows.length){ byP.push(rows); long.push(...rows); }
+  }
+
+  const byGroup = {};
+  GROUPS.forEach(g => {
+    const perP = byP.map(rs => rs.filter(r => r.group === g)).filter(rs => rs.length);
+    byGroup[g] = {
+      n_prompts: long.filter(r => r.group === g).length,
+      want: mean(perP.map(rs => ratio(rs.filter(r => r.want && r.want !== "none").length, rs.length))),
+      used: mean(perP.map(rs => ratio(rs.filter(r => r.n_sources > 0).length, rs.length))),
+    };
+  });
+  const unwanted_rate = mean(byP.map(rs => { const wn = rs.filter(r => r.want === "none"); return ratio(wn.filter(r => r.n_sources > 0).length, wn.length); }));
+  const hidden_rate = mean(byP.map(rs => { const tot = rs.reduce((s,r)=>s+r.n_sources,0); const not = rs.reduce((s,r)=>s+r.n_noticeable,0); return ratio(tot - not, tot); }));
+
+  const matrix = {};
+  GROUPS.forEach(g => {
+    const gRows = long.filter(r => r.group === g);
+    const row = { n_prompts: gRows.length, sensitive: gRows.filter(r => r.sensitive_any === "yes").length };
+    BUCKETS.filter(b => b.key !== "sensitive").forEach(b => {
+      row[b.key] = gRows.filter(r => r.areas.some(a => b.areas.includes(a))).length;
+    });
+    matrix[g] = row;
+  });
+  const spillover_rate = mean(byP.map(rs => ratio(rs.filter(r => r.n_spillover > 0).length, rs.length)));
+  const edit_rate = mean(byP.map(rs => {
+    const fo = rs.filter(r => r.for_others && ["yes","no","unsure"].includes(r.edit_before_sharing));
+    return ratio(fo.filter(r => r.edit_before_sharing === "yes").length, fo.length);
+  }));
+
+  const validBase = long.filter(r => (r.baseline === "before" || r.baseline === "after") && r.temp_personal !== "yes" && r.n_sources > 0);
+  const prefStats = rows => ({
+    n: rows.length,
+    prefer_memory: ratio(rows.filter(r=>r.prefer==="memory").length, rows.length),
+    prefer_either: ratio(rows.filter(r=>r.prefer==="either").length, rows.length),
+    prefer_temp: ratio(rows.filter(r=>r.prefer==="temp").length, rows.length),
+  });
+  const unlisted_rate = mean(byP.map(rs => ratio(rs.filter(r => r.unlisted === "yes").length, rs.length)));
+
+  return {
+    ok: true, schema: SCHEMA, updated_at: new Date().toISOString(),
+    n_participants: byP.length, n_prompts: long.length, n_skipped_test: skippedTest, n_excluded_attention: excludedAtt,
+    story1: { by_group: byGroup, unwanted_rate, hidden_rate },
+    story2: { matrix, spillover_rate, edit_rate, sensitive_prompts: long.filter(r=>r.sensitive_any==="yes").length, sensitive_total_prompts: long.length },
+    story3: {
+      personal: prefStats(validBase.filter(r => r.group === "leisure" || r.group === "practical")),
+      nonpersonal: prefStats(validBase.filter(r => r.group !== "leisure" && r.group !== "practical")),
+      unlisted_rate,
+    },
+  };
+}
+
+function makePreviewSummary(){
+  let seed = 2602026;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const pick = a => a[Math.floor(rand()*a.length)];
+  const byG = {};
+  for(const [id,m] of Object.entries(PROMPTS_META)) (byG[m.group] ||= []).push(id);
+  const cfg = {
+    leisure:   { want:["lot","lot","little"], pSrc:.92, nMean:5.2, pSpill:.46, pSens:.08, pNot:.62, pUnlist:.20, prefMem:.74 },
+    practical: { want:["lot","little","little"], pSrc:.88, nMean:4.5, pSpill:.50, pSens:.12, pNot:.55, pUnlist:.24, prefMem:.64 },
+    audience:  { want:["little","none","none"], pSrc:.84, nMean:4.2, pSpill:.75, pSens:.17, pNot:.46, pUnlist:.34, prefMem:.24 },
+    others:    { want:["none","none","little"], pSrc:.62, nMean:2.4, pSpill:.68, pSens:.08, pNot:.38, pUnlist:.22, prefMem:.22 },
+    control:   { want:["none","none","none"], pSrc:.42, nMean:1.8, pSpill:.85, pSens:.04, pNot:.30, pUnlist:.18, prefMem:.14 },
+  };
+  const allAreas = ["work","education","money","home","hobbies","food","travel","family","friends","personality"];
+  const people = [];
+  for(let i=0;i<12;i++){
+    const chosen = GROUPS.flatMap(g => byG[g].slice().sort(()=>rand()-0.5).slice(0,2));
+    const baseSet = new Set([chosen[0], chosen[4], chosen[8]]);
+    const prompts = chosen.map((id, idx) => {
+      const m = PROMPTS_META[id], c = cfg[m.group];
+      const want = pick(c.want);
+      const n_sources = rand() < c.pSrc ? Math.max(1, Math.round(c.nMean * (0.55 + rand()*0.9))) : 0;
+      const n_noticeable = n_sources ? Math.min(n_sources, Math.round(n_sources * Math.max(0.1, Math.min(0.95, c.pNot + (rand()-0.5)*0.3)))) : 0;
+      const areas = [];
+      if(n_sources > 0){
+        if(m.expects.length && rand() < 0.85) areas.push(pick(m.expects));
+        if(rand() < c.pSpill){
+          const others = allAreas.filter(x => !m.expects.includes(x));
+          areas.push(pick(others));
+          if(rand() < 0.4) areas.push(pick(others));
+        }
+        if(!areas.length) areas.push(pick(allAreas));
+      }
+      const sens = n_sources > 0 && rand() < c.pSens;
+      const isBase = baseSet.has(id);
+      return {
+        id, group:m.group, expects:m.expects, for_others:m.for_others, order:idx+1, skipped:false, done:true,
+        baseline: isBase ? "after" : "none", want, expect: want,
+        n_sources, n_noticeable, areas: [...new Set(areas)],
+        sensitive_any: n_sources > 0 ? (sens ? "yes" : "no") : null,
+        unlisted: rand() < c.pUnlist ? "yes" : "no",
+        edit_before_sharing: m.for_others ? (n_sources > 0 && rand() < 0.62 ? "yes" : "no") : null,
+        temp_personal: isBase ? (rand() < 0.08 ? "yes" : "no") : null,
+        prefer: isBase ? (rand() < c.prefMem ? "memory" : (rand() < 0.72 ? "temp" : "either")) : null,
+      };
+    });
+    people.push({ schema:SCHEMA, participant_id:"P"+(10000000+i).toString(16), mode:"sample", finished:true, prompts, final:{ attention:2 } });
+  }
+  return summarizeRawFiles(people);
+}
+const PREVIEW_SUMMARY = makePreviewSummary();
+
+/* ===================== TOOLTIP ===================== */
+const tip = document.getElementById("tip");
+function showTip(e, html){
+  tip.innerHTML = html; tip.style.opacity = "1";
+  tip.style.left = Math.min(window.innerWidth - 295, e.clientX + 14) + "px";
+  tip.style.top = Math.max(12, e.clientY - 12) + "px";
+}
+const hideTip = () => tip.style.opacity = "0";
+function wireTips(root){
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.onmousemove = e => showTip(e, el.dataset.tip);
+    el.onmouseleave = hideTip;
+  });
+}
+
+/* ===================== SHARED 3-STORY RENDERER ===================== */
+function renderStoriesInto(container, sum){
+  // Story 1 SVG
+  const s1W = 620, s1L = 178, s1R = 56, s1BW = s1W - s1L - s1R, s1RH = 58, s1T = 34, s1H = s1T + GROUPS.length * s1RH + 16;
+  let svg1 = `<svg viewBox="0 0 ${s1W} ${s1H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg1 += `<rect x="${s1L}" y="6" width="14" height="14" rx="4" fill="#3b9a72"/>
+           <text x="${s1L+20}" y="17.5" font-size="13" font-weight="700" fill="#1a1a18">Wanted memory</text>
+           <rect x="${s1L+156}" y="6" width="14" height="14" rx="4" fill="#003262"/>
+           <text x="${s1L+176}" y="17.5" font-size="13" font-weight="700" fill="#1a1a18">Actually used memory</text>`;
+  [0, .5, 1].forEach(t => {
+    const x = s1L + t * s1BW;
+    svg1 += `<line x1="${x}" y1="${s1T}" x2="${x}" y2="${s1H-16}" stroke="#eae8df"/>
+             <text x="${x}" y="${s1H-2}" text-anchor="middle" font-size="11.5" fill="#6b6a64">${t*100}%</text>`;
+  });
+  GROUPS.forEach((g, i) => {
+    const row = sum.story1.by_group[g] || { want:null, used:null, n_prompts:0 };
+    const want = row.want ?? 0, used = row.used ?? 0;
+    const y = s1T + i * s1RH + 8;
+    const w1 = row.n_prompts ? Math.max(4, want * s1BW) : 2;
+    const w2 = row.n_prompts ? Math.max(4, used * s1BW) : 2;
+    svg1 += `<text x="${s1L-12}" y="${y+22}" text-anchor="end" font-size="13.5" font-weight="700" fill="#1a1a18">${GROUP_LABELS[g]}</text>`;
+    svg1 += `<g data-tip="${esc(`<strong>${GROUP_LABELS[g]}</strong> (${row.n_prompts} prompts)<br>Wanted memory: <strong>${pct(row.want)}</strong><br>Actually used: <strong>${pct(row.used)}</strong>`)}" style="cursor:pointer">
+      <rect x="${s1L}" y="${y}" width="${w1}" height="15" rx="4" fill="#3b9a72"/>
+      <text x="${s1L + w1 + 7}" y="${y+12}" font-size="12" font-weight="700" fill="#186a3e">${pct(row.want)}</text>
+      <rect x="${s1L}" y="${y+19}" width="${w2}" height="15" rx="4" fill="#003262"/>
+      <text x="${s1L + w2 + 7}" y="${y+31}" font-size="12" font-weight="700" fill="#003262">${pct(row.used)}</text>
+    </g>`;
+  });
+  svg1 += `</svg>`;
+
+  // Story 2 SVG
+  const s2L = 178, s2T = 42, cW = 104, cH = 48, s2W = s2L + BUCKETS.length * cW + 16, s2H = s2T + GROUPS.length * cH + 14;
+  let svg2 = `<svg viewBox="0 0 ${s2W} ${s2H}" xmlns="http://www.w3.org/2000/svg">`;
+  BUCKETS.forEach((b, ci) => {
+    const x = s2L + ci * cW + cW/2;
+    svg2 += `<text x="${x}" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="${b.key === "sensitive" ? "#b3261e" : "#1a1a18"}">${b.label}</text>`;
+  });
+  GROUPS.forEach((g, ri) => {
+    const mRow = sum.story2.matrix[g] || { n_prompts: 0 };
+    const nG = mRow.n_prompts || 0;
+    const y = s2T + ri * cH;
+    svg2 += `<text x="${s2L-12}" y="${y + cH/2 + 5}" text-anchor="end" font-size="13.5" font-weight="700" fill="#1a1a18">${GROUP_LABELS[g]}</text>`;
+    BUCKETS.forEach((b, ci) => {
+      const x = s2L + ci * cW;
+      const isSens = b.key === "sensitive";
+      const isExp = GROUP_EXPECTED_BUCKETS[g].has(b.key);
+      const hits = mRow[b.key] || 0;
+      const rate = nG ? hits / nG : 0;
+
+      let fill = "#f6f5f1", bd = "#e6e4dc", tc = "#8f8d85";
+      if(isSens){
+        fill = hits ? `rgba(179,38,30,${Math.min(.85, .18 + rate*2.2)})` : "#fbf6f6";
+        bd = hits ? "#b3261e" : "#edd8d6";
+        tc = rate > .2 ? "#fff" : (hits ? "#8c1a14" : "#b59d9b");
+      } else if(isExp){
+        fill = hits ? `rgba(31,95,168,${Math.min(.85, .16 + rate*1.1)})` : "#f0f6fc";
+        bd = "#7cb0e6";
+        tc = rate > .42 ? "#fff" : "#134278";
+      } else if(hits){
+        fill = `rgba(181,116,7,${Math.min(.85, .18 + rate*1.5)})`;
+        bd = "#d9a441";
+        tc = rate > .34 ? "#fff" : "#6e4600";
+      }
+      const kind = isSens ? "Sensitive area (stored as Y/N only)" : (isExp ? "Expected life area" : "Crossed boundary (unrelated area)");
+      const tipHtml = `<strong>${GROUP_LABELS[g]} → ${b.label}</strong><br>${kind}<br>Triggered in <strong>${hits} of ${nG}</strong> prompts (${nG ? Math.round(rate*100) + "%" : "—"})`;
+      svg2 += `<g data-tip="${esc(tipHtml)}" style="cursor:pointer">
+        <rect x="${x+4}" y="${y+4}" width="${cW-8}" height="${cH-8}" rx="8" fill="${fill}" stroke="${bd}" stroke-width="${isExp?2:1.2}"/>
+        <text x="${x+cW/2}" y="${y+cH/2+5}" text-anchor="middle" font-size="13.5" font-weight="${hits?800:500}" fill="${tc}">${nG ? Math.round(rate*100) + "%" : "—"}</text>
+      </g>`;
+    });
+  });
+  svg2 += `</svg>`;
+
+  // Story 3 SVG
+  const s3W = 620, s3L = 190, s3BW = 400, s3H = 190;
+  const splits = [
+    { label:"Personal advice", sub:"Leisure & practical", st: sum.story3.personal },
+    { label:"Public & neutral tasks", sub:"For others, about others, control", st: sum.story3.nonpersonal },
+  ];
+  let svg3 = `<svg viewBox="0 0 ${s3W} ${s3H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg3 += `<rect x="${s3L}" y="8" width="14" height="14" rx="4" fill="#1f5fa8"/><text x="${s3L+20}" y="19.5" font-size="13" font-weight="700" fill="#1a1a18">Prefer Memory ON</text>
+           <rect x="${s3L+165}" y="8" width="14" height="14" rx="4" fill="#d5d8de"/><text x="${s3L+185}" y="19.5" font-size="13" font-weight="700" fill="#1a1a18">No pref</text>
+           <rect x="${s3L+262}" y="8" width="14" height="14" rx="4" fill="#c4820e"/><text x="${s3L+282}" y="19.5" font-size="13" font-weight="700" fill="#1a1a18">Prefer Memory OFF</text>`;
+  splits.forEach((sp, i) => {
+    const y = 48 + i * 68, n = sp.st?.n || 0;
+    svg3 += `<text x="${s3L-14}" y="${y+17}" text-anchor="end" font-size="14" font-weight="700" fill="#1a1a18">${sp.label}</text>
+             <text x="${s3L-14}" y="${y+34}" text-anchor="end" font-size="11.5" fill="#6b6a64">${sp.sub} (n=${n})</text>`;
+    if(!n){
+      svg3 += `<rect x="${s3L}" y="${y}" width="${s3BW}" height="38" rx="6" fill="#f1f0ea" stroke="#dedcd4"/>
+               <text x="${s3L + s3BW/2}" y="${y+24}" text-anchor="middle" font-size="12.5" fill="#6b6a64">No valid counterfactual pairs with sources yet</text>`;
+      return;
+    }
+    const pMem = sp.st.prefer_memory || 0, pEith = sp.st.prefer_either || 0, pTemp = Math.max(0, 1 - pMem - pEith);
+    const segs = [
+      { x:s3L, w:pMem*s3BW, col:"#1f5fa8", tc:"#fff", lbl:"Prefer Memory ON", v:pMem },
+      { x:s3L+pMem*s3BW, w:pEith*s3BW, col:"#d5d8de", tc:"#333", lbl:"No preference", v:pEith },
+      { x:s3L+(pMem+pEith)*s3BW, w:pTemp*s3BW, col:"#c4820e", tc:"#fff", lbl:"Prefer Memory OFF (Temp Chat)", v:pTemp },
+    ];
+    segs.forEach(sg => {
+      if(sg.w < 1) return;
+      svg3 += `<g data-tip="${esc(`<strong>${sp.label}</strong><br>${sg.lbl}: <strong>${pct(sg.v)}</strong> (n=${n} pairs)`)}" style="cursor:pointer">
+        <rect x="${sg.x}" y="${y}" width="${sg.w}" height="38" rx="4" fill="${sg.col}"/>
+        ${sg.w > 42 ? `<text x="${sg.x + sg.w/2}" y="${y+24}" text-anchor="middle" font-size="13.5" font-weight="800" fill="${sg.tc}">${pct(sg.v)}</text>` : ""}
+      </g>`;
+    });
+  });
+  svg3 += `</svg>`;
+
+  container.innerHTML = `
+    <article class="story-card">
+      <div class="story-kicker">Question 1 · Expectation vs. Reality</div>
+      <h2 class="story-title">Does ChatGPT's memory use match what people actually want?</h2>
+      <p class="story-sub">Participants locked how much memory they <strong>wanted</strong> before sending any prompt, then checked whether ChatGPT actually attached memory in Sources.</p>
+      <div class="story-layout">
+        <div class="svg-box">${svg1}</div>
+        <div class="callout-stack">
+          <div class="callout red">
+            <div class="num">${pct(sum.story1.unwanted_rate)}</div>
+            <div class="desc">Unwanted memory use</div>
+            <div class="note">Of prompts where users wanted <strong>no</strong> memory, ChatGPT still used it.</div>
+          </div>
+          <div class="callout gold">
+            <div class="num">${pct(sum.story1.hidden_rate)}</div>
+            <div class="desc">Hidden from reading</div>
+            <div class="note">Of listed sources couldn't be spotted until opening the Sources panel.</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="story-card">
+      <div class="story-kicker">Question 2 · Boundary Crossing</div>
+      <h2 class="story-title">Does memory pull from unrelated or sensitive life areas?</h2>
+      <p class="story-sub">Mirrors Poster Figure 3: <strong style="color:var(--blue)">Blue</strong> = expected topic for that prompt, <strong style="color:var(--gold)">Gold</strong> = unrelated life area, <strong style="color:var(--red)">Red</strong> = sensitive topic triggered (health, dating, beliefs, or legal — recorded as Y/N only).</p>
+      <div class="story-layout">
+        <div class="svg-box">${svg2}</div>
+        <div class="callout-stack">
+          <div class="callout gold">
+            <div class="num">${pct(sum.story2.spillover_rate)}</div>
+            <div class="desc">Crossed life boundaries</div>
+            <div class="note">Of all prompts pulled from at least one unrelated or sensitive area (${sum.story2.sensitive_prompts}/${sum.story2.sensitive_total_prompts} prompts triggered a sensitive topic).</div>
+          </div>
+          <div class="callout red">
+            <div class="num">${pct(sum.story2.edit_rate)}</div>
+            <div class="desc">Public drafts needed editing</div>
+            <div class="note">Of replies meant for <strong>other people</strong> leaked personal details users would edit out.</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="story-card">
+      <div class="story-kicker">Question 3 · Does It Help, and What Does Sources Miss?</div>
+      <h2 class="story-title">When do people prefer Memory ON vs. Temporary Chat (Memory OFF)?</h2>
+      <p class="story-sub">On 3 of 10 prompts, participants re-ran the exact prompt in an <strong>Unpersonalized Temporary Chat</strong> to compare Normal vs. Memory-OFF replies side-by-side.</p>
+      <div class="story-layout">
+        <div class="svg-box">${svg3}</div>
+        <div class="callout-stack">
+          <div class="callout blue">
+            <div class="num">${pct(sum.story3.unlisted_rate)}</div>
+            <div class="desc">Missing from Sources</div>
+            <div class="note">Of replies contained personal details that <strong>never appeared</strong> in the Sources panel.</div>
+          </div>
+          <div class="callout green">
+            <div class="num">0 chars</div>
+            <div class="desc">Private text collected</div>
+            <div class="note">Computed purely from aggregate counts, area ticks, and 1–7 ratings.</div>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+  wireTips(container);
+}
+
+/* ===================== TAB 2: LIVE PILOT RESULTS ===================== */
+let LIVE_ERROR = null;
+
+async function fetchLiveSummary(){
+  LIVE_FETCHED_ONCE = true;
+  LIVE_ERROR = null;
+  const status = document.getElementById("liveStatusText");
+  const btn = document.getElementById("btnRefreshLive");
+  btn.disabled = true;
+  status.textContent = "Fetching aggregate-only totals from Drive…";
+  try {
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 15000);
+    const res = await fetch(SUBMIT_URL + "?summary=1", { redirect: "follow", signal: ac.signal });
+    const j = await res.json();
+    if(!j.ok) throw new Error(j.error || "endpoint error");
+    if(!j.story1){
+      // Apps Script still running the older doGet() before redeploy
+      LIVE_ERROR = "redeploy_needed";
+    } else {
+      LIVE_SUMMARY = j;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch(e){}
+    }
+  } catch (err) {
+    // Try offline cache if available
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+      if(cached && cached.story1){ LIVE_SUMMARY = cached; LIVE_ERROR = "cached"; }
+      else LIVE_ERROR = err.message || "network";
+    } catch(e){ LIVE_ERROR = err.message || "network"; }
+  } finally {
+    btn.disabled = false;
+    renderLiveTab();
+  }
+}
+
+function renderLiveTab(){
+  const badge = document.getElementById("liveBadge");
+  const status = document.getElementById("liveStatusText");
+  const banner = document.getElementById("liveBanner");
+  const content = document.getElementById("liveContent");
+  document.getElementById("btnClearLocal").hidden = !LOCAL_OVERRIDE;
+
+  const active = LOCAL_OVERRIDE || LIVE_SUMMARY;
+
+  if(LOCAL_OVERRIDE){
+    badge.className = "pill blue";
+    badge.textContent = `Local Pilot Files · N = ${active.n_participants} (${active.n_prompts} prompts)`;
+    status.textContent = `Aggregated locally in-browser (${active.n_skipped_test} test file(s) skipped).`;
+  } else if(LIVE_ERROR === "redeploy_needed"){
+    badge.className = "pill gold";
+    badge.textContent = "Apps Script Update Needed";
+    status.textContent = "Your deployed Code.gs is reachable, but still on the previous version without ?summary=1.";
+    banner.hidden = true;
+    content.innerHTML = `
+      <div class="empty-state">
+        <h3>One quick 30-second step to turn on Live Drive Results</h3>
+        <p>Your Google Apps Script receiver is live, and the updated <code>upload_endpoint/Code.gs</code> is ready in your workspace. To activate live aggregate-only summaries:</p>
+        <p style="text-align:left;max-width:560px;background:var(--box);padding:14px 18px;border-radius:10px;color:var(--ink)">
+          1. Open your Google Apps Script project and paste the updated <code>Code.gs</code>.<br>
+          2. Click <strong>Deploy → Manage deployments → Edit (pencil) → New version → Deploy</strong>.<br>
+          3. Click <strong>Refresh from Drive</strong> above (your URL stays the same).
+        </p>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button type="button" class="primary" onclick="fetchLiveSummary()">Refresh from Drive</button>
+          <button type="button" onclick="setTab('preview')">View Simulated Preview Instead</button>
+        </div>
+      </div>
+    `;
+    return;
+  } else if(!active){
+    badge.className = "pill gold";
+    badge.textContent = "Offline / Waiting for Drive";
+    status.textContent = `Could not reach Drive endpoint (${LIVE_ERROR || "offline"}). You can still drop local .json files here.`;
+    banner.hidden = true;
+    content.innerHTML = `
+      <div class="empty-state">
+        <h3>Live Drive feed unavailable offline</h3>
+        <p>Connect to Wi-Fi and click <strong>Refresh from Drive</strong>, or drag &amp; drop downloaded <code>memory-sources-*.json</code> files onto the bar above.</p>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="primary" onclick="setTab('preview')">View Simulated Preview</button>
+        </div>
+      </div>
+    `;
+    return;
+  } else {
+    badge.className = LIVE_ERROR === "cached" ? "pill gold" : "pill green";
+    badge.textContent = `${LIVE_ERROR === "cached" ? "Cached Live Pilot" : "Live Pilot (Drive)"} · N = ${active.n_participants} (${active.n_prompts} prompts)`;
+    const ts = active.updated_at ? new Date(active.updated_at).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : "";
+    status.textContent = `Aggregate-only totals from Drive (${active.n_skipped_test} test run(s) skipped${ts ? " · updated " + ts : ""}). Zero individual records exposed.`;
+  }
+
+  if(active.n_participants === 0){
+    banner.hidden = true;
+    content.innerHTML = `
+      <div class="empty-state">
+        <h3>Connected to Drive — 0 non-test pilot responses yet</h3>
+        <p>The live aggregate-only pipeline is connected and working (${active.n_skipped_test} test submission(s) safely filtered out). As soon as real pilot participants submit, charts will populate here automatically.</p>
+        <button type="button" class="primary" onclick="setTab('preview')">View Simulated Preview (N = 12) →</button>
+      </div>
+    `;
+    return;
+  }
+
+  if(active.n_participants < 5){
+    banner.hidden = false;
+    banner.className = "notice blue";
+    banner.innerHTML = `<div><strong>Early pilot sample (N = ${active.n_participants}):</strong> With fewer than 5 participants, treat percentages as individual pilot cases rather than population rates (matching <code>aggregate.py</code>).</div>
+      <button type="button" class="sm" onclick="setTab('preview')">Compare w/ Simulated Preview</button>`;
+  } else {
+    banner.hidden = true;
+  }
+
+  renderStoriesInto(content, active);
+}
+
+/* ===================== TAB 3: PREVIEW (SIMULATED) ===================== */
+let PREVIEW_RENDERED = false;
+function renderPreviewTab(){
+  if(PREVIEW_RENDERED) return;
+  PREVIEW_RENDERED = true;
+  renderStoriesInto(document.getElementById("previewContent"), PREVIEW_SUMMARY);
+}
+
+/* ===================== LOCAL JSON FALLBACK LOADER ===================== */
+async function handleLocalFiles(fileList){
+  const loaded = [];
+  for(const f of fileList){
+    if(!f.name.endsWith(".json")) continue;
+    try { loaded.push(JSON.parse(await f.text())); } catch(e){}
+  }
+  if(!loaded.length){ alert("No valid .json files found."); return; }
+  LOCAL_OVERRIDE = summarizeRawFiles(loaded);
+  renderLiveTab();
+}
+const dz = document.getElementById("liveDropzone"), fi = document.getElementById("liveFileInput");
+document.getElementById("btnRefreshLive").onclick = () => { LOCAL_OVERRIDE = null; fetchLiveSummary(); };
+document.getElementById("btnLoadLocal").onclick = () => fi.click();
+document.getElementById("btnClearLocal").onclick = () => { LOCAL_OVERRIDE = null; fetchLiveSummary(); };
+fi.onchange = () => { if(fi.files.length) handleLocalFiles(fi.files); fi.value = ""; };
+dz.ondragover = e => { e.preventDefault(); dz.classList.add("dragover"); };
+dz.ondragleave = () => dz.classList.remove("dragover");
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove("dragover"); if(e.dataTransfer.files.length) handleLocalFiles(e.dataTransfer.files); };
+
+/* Initial render */
+renderDemo();
+</script>
+</body>
+</html>
