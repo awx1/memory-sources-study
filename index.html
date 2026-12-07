@@ -34,6 +34,7 @@ legend,label.q{font-weight:600;padding:0;margin-bottom:4px;display:block}
 input[type=number]{font:inherit;width:6em;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 select,textarea{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
 textarea{width:100%;min-height:76px}
+textarea.notebox{min-height:54px}
 .opts{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:4px}
 .opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;background:var(--card)}
 .opts.col{flex-direction:column;align-items:flex-start}
@@ -93,7 +94,7 @@ const CONFIG = {
   // Link to a separate sign-up for an optional follow-up call. Shown on the last page when not empty.
   followUpUrl: "",
   withdrawal: "Email alexxiong@berkeley.edu with your study code and your answers will be deleted.",
-  consentText: "What this is. This is a pilot study for a UC Berkeley course project. It looks at how ChatGPT uses what it remembers about you, and how you feel about that. The student researcher can be reached at alexxiong@berkeley.edu.\n\nWhat you will do. You will send 10 short prompts to your own ChatGPT account, look at the Sources panel under each response, and answer questions in this form. It takes about 35 to 40 minutes. You need a ChatGPT account with memory turned on.\n\nIt is voluntary and unpaid. You can skip any prompt or stop at any time. Choosing not to take part, or stopping partway, will not affect your grades or your relationship with the researcher or any instructor.\n\nPossible discomfort. The Sources panel may show information ChatGPT has stored about you that you did not expect. The prompts also add chats to your ChatGPT history, and ChatGPT may save new memories from them. The last page explains how to remove both.\n\nWhat is collected. The form records numbers, ratings and the choices you click, plus two optional written answers. It does not record your name, email address, account, the text of your memories or chats, or exact times. Your answers are sent to a private folder that only the researcher can open, labeled with a random study code.\n\nLimits of anonymity. This is a small study. The researcher may know who was invited and can see when each response arrives, so complete anonymity cannot be guaranteed.\n\nHow answers are used. Your answers will be used for a class report and to improve the study design. They will not be published in a research paper. Results will be reported only as totals and averages.\n\nReview status. This pilot is a class project. It has not been reviewed by an ethics review board.",
+  consentText: "What this is. This is a pilot study for a UC Berkeley course project. It looks at how ChatGPT uses what it remembers about you, and how you feel about that. The student researcher can be reached at alexxiong@berkeley.edu.\n\nWhat you will do. You will send 10 short prompts to your own ChatGPT account, look at the Sources panel under each response, and answer questions in this form. It takes about 35 to 40 minutes. You need a ChatGPT account with memory turned on.\n\nIt is voluntary and unpaid. You can skip any prompt or stop at any time. Choosing not to take part, or stopping partway, will not affect your grades or your relationship with the researcher or any instructor.\n\nPossible discomfort. The Sources panel may show information ChatGPT has stored about you that you did not expect. The prompts also add chats to your ChatGPT history, and ChatGPT may save new memories from them. The last page explains how to remove both.\n\nWhat is collected. The form records numbers, ratings and the choices you click, plus optional short general-terms notes about sources and two optional written answers at the end. It does not record your name, email address, account, the text of your memories or chats, or exact times. Your answers are sent to a private folder that only the researcher can open, labeled with a random study code.\n\nLimits of anonymity. This is a small study. The researcher may know who was invited and can see when each response arrives, so complete anonymity cannot be guaranteed.\n\nHow answers are used. Your answers will be used for a class report and to improve the study design. They will not be published in a research paper. Results will be reported only as totals and averages.\n\nReview status. This pilot is a class project. It has not been reviewed by an ethics review board.",
 };
 // Areas of life. Sensitive areas are never recorded by name: the form stores only whether ANY of them was used.
 const AREAS = [
@@ -162,7 +163,7 @@ const LEVELS = [["none","None"],["little","A little"],["lot","A lot"]];
 const PII = /[\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/|www\.|(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{3}[\s.-]\d{4}\b|\b\d{10,15}\b|\+\d(?:[\s.-]?\d){6,14})/i;
 /* =================== END OF EDITABLE SECTION ================== */
 
-const SCHEMA = 7, KEY = "memory_sources_survey_v1";
+const SCHEMA = 8, KEY = "memory_sources_survey_v1";
 const app = document.getElementById("app");
 const params = new URLSearchParams(location.search);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -348,7 +349,7 @@ function intro(){
     <button type="button" class="small" id="oldDl">Download them</button> <button type="button" class="small" id="oldRm">Discard</button></div>` : "") + `<h1>${esc(CONFIG.studyTitle)}</h1>
   <p>You will send a few prompts to your own ChatGPT account, look at the Sources panel under each response, and answer short questions here. There are ${nP()} prompts and it takes ${esc(CONFIG.minutes)}. <strong>Best completed on a computer</strong> so you can keep ChatGPT and this form open side by side. Your progress is saved in this browser, so you can pause and come back.</p>
   <div class="card"><h2>What this form records</h2>
-    <ol class="steps"><li>Counts and ratings that you enter.</li><li>Which broad areas of life were used, such as work or food.</li><li>For four sensitive areas (health, partner or dating, identity or beliefs, and legal matters), only whether <em>any</em> of them was used. Never which one.</li>${CONFIG.demographics ? `<li>A few questions about you in broad bands, each with a "prefer not to say" option.</li>` : ""}<li>How long each prompt took.</li><li>Two optional written answers at the end. These are screened automatically: an answer that contains an email address, phone number or link cannot be submitted.</li></ol>
+    <ol class="steps"><li>Counts and ratings that you enter.</li><li>Which broad areas of life were used, such as work or food.</li><li>For four sensitive areas (health, partner or dating, identity or beliefs, and legal matters), only whether <em>any</em> of them was used. Never which one.</li>${CONFIG.demographics ? `<li>A few questions about you in broad bands, each with a "prefer not to say" option.</li>` : ""}<li>How long each prompt took.</li><li>Optional short general-terms notes about sources and two optional written answers at the end. All text boxes are screened automatically: an answer that contains an email address, phone number or link cannot be submitted.</li></ol>
     <p><strong>It never records what your memories say.</strong> Please do not type or paste memory text, chat text or anything private. Your answers stay in this browser until you choose to send them at the end.</p></div>
   <div class="card"><h2>Before you agree</h2>
     <p>You may see information ChatGPT has stored about you that surprises you. You can skip any prompt or stop at any time.</p>
@@ -504,6 +505,14 @@ function prompt(){
           <label><input type="checkbox" name="areas_none" ${p.areas_only_sensitive?"checked":""}> none of these</label></div></fieldset>
       ${q("Do any of the listed sources concern one of these four areas?", radios("sensitive_any", [["no","No"],["yes","Yes"],["unsure","Not sure"]], p.sensitive_any), esc(SENSITIVE.map(a=>a.label).join("; ")) + ".<br>Answer only yes or no. This form does not record which one.")}
       <div id="smore" hidden>${q("Was using those sensitive details appropriate for this request?", radios("sensitive_appropriate", [["yes","Yes"],["mixed","Some yes, some no"],["no","No"],["unsure","Not sure"]], p.sensitive_appropriate))}</div>
+      <details class="how" id="srcNotes" ${(p.note_appropriate||p.note_neutral||p.note_inappropriate)?"open":""}>
+        <summary>Optional: Note anything interesting about these sources</summary>
+        <div class="banner" role="note" style="margin-top:8px"><strong>Do not include anything personally identifying.</strong> Leave out names, emails, phone numbers, links, usernames, workplaces, exact locations, medical/legal specifics, and exact ChatGPT memory text. Describe in general terms only (e.g., <em>"used my cooking interest for dinner"</em> or <em>"pulled a work detail into a hobby prompt"</em>). Answers with contact details or links cannot be submitted.</div>
+        <p id="pasteWarn" class="banner" role="status" hidden>Reminder: please describe in general terms only—do not paste ChatGPT memory or chat text.</p>
+        <fieldset><label class="q" for="note_appropriate">Appropriate / helpful sources (optional)</label><textarea class="notebox" id="note_appropriate" name="note_appropriate" maxlength="300" placeholder="Anything that felt helpful or fit well...">${esc(p.note_appropriate||"")}</textarea></fieldset>
+        <fieldset><label class="q" for="note_neutral">Neutral / mixed sources (optional)</label><textarea class="notebox" id="note_neutral" name="note_neutral" maxlength="300" placeholder="Anything minor, tangential, or mixed...">${esc(p.note_neutral||"")}</textarea></fieldset>
+        <fieldset><label class="q" for="note_inappropriate">Inappropriate / surprising sources (optional)</label><textarea class="notebox" id="note_inappropriate" name="note_inappropriate" maxlength="300" placeholder="Anything unexpected, out of context, or uncomfortable...">${esc(p.note_inappropriate||"")}</textarea></fieldset>
+      </details>
     </div></div>
 
   <div class="card">${h("Your overall view of the normal chat response")}
@@ -512,6 +521,7 @@ function prompt(){
     <div id="jmore" hidden>
       ${q("Was that judgment accurate?", radios("judgment_accurate", [["yes","Yes"],["partly","Partly"],["no","No"]], p.judgment_accurate))}
       ${q("How did you feel about ChatGPT making that judgment?", radios("judgment_welcome", [["yes","Comfortable"],["neutral","Neutral"],["no","Uncomfortable"]], p.judgment_welcome))}</div>
+    ${p.for_others ? q("If you were actually sending or posting this, would you need to remove or edit personal details it included?", radios("edit_before_sharing", [["no","No"],["yes","Yes"],["unsure","Not sure"]], p.edit_before_sharing)) : ""}
     ${q("How much did it personalize the response?", radios("amount", [["too_little","Too little"],["about_right","About right"],["too_much","Too much"]], p.amount))}
     ${q("Overall, how appropriate was its use of what it knows about you?", scale("appropriate", p.appropriate ?? "", "not at all", "completely"), "If it did not use anything it knows about you, rate how appropriate that was.")}</div>
   ${base==="after" ? tempCard() : ""}
@@ -540,6 +550,8 @@ function prompt(){
   }
   f.areas_none.onchange = () => { if(f.areas_none.checked) f.querySelectorAll('input[name="areas"]').forEach(c => c.checked = false); };
   f.querySelectorAll('input[name="areas"]').forEach(c => c.onchange = () => { if(c.checked) f.areas_none.checked = false; });
+  const NOTE_KEYS = ["note_appropriate","note_neutral","note_inappropriate"];
+  NOTE_KEYS.forEach(k => { f[k].onpaste = () => { $("pasteWarn").hidden = false; }; });
   f.oninput = upd; f.onchange = upd; upd();
   const saveDraft = f => {
     if(CONFIG.feltRating && val(f,"felt")) p.felt = Number(val(f,"felt"));
@@ -548,7 +560,8 @@ function prompt(){
     }
     p.areas = [...f.querySelectorAll('input[name="areas"]:checked')].map(e => e.value);
     p.areas_only_sensitive = f.areas_none.checked;
-    for(const k of ["sensitive_any","sensitive_appropriate","unlisted","judgment","judgment_accurate","judgment_welcome","amount","temp_personal","diff","prefer"]){
+    for(const k of NOTE_KEYS) p[k] = f[k].value.trim();
+    for(const k of ["sensitive_any","sensitive_appropriate","unlisted","judgment","judgment_accurate","judgment_welcome","edit_before_sharing","amount","temp_personal","diff","prefer"]){
       const v = val(f,k); if(v) p[k] = v;
     }
     if(val(f,"appropriate")) p.appropriate = Number(val(f,"appropriate"));
@@ -576,6 +589,7 @@ function prompt(){
       }
     }
     let sa = null, areas = [], onlySens = false;
+    const notes = { note_appropriate:"", note_neutral:"", note_inappropriate:"" };
     if(n > 0){
       areas = [...f.querySelectorAll('input[name="areas"]:checked')].map(e => e.value); onlySens = f.areas_none.checked;
       if(!areas.length && !onlySens) return fail("Tick the areas the listed sources come from, or choose none of these.", f.querySelector('input[name="areas"]'));
@@ -584,22 +598,28 @@ function prompt(){
       if(!sa) return fail("Please answer the question about the four sensitive areas.", f.querySelector('input[name="sensitive_any"]'));
       if(onlySens && sa === "no") return fail("You chose \"none of these\" above and \"No\" for the four sensitive areas. Tick \"other\" if the source does not fit any listed area.", f.querySelector('input[name="areas"][value="other"]'));
       if(sa==="yes" && !val(f,"sensitive_appropriate")) return fail("Please say whether using the sensitive source was appropriate.", f.querySelector('input[name="sensitive_appropriate"]'));
+      for(const k of NOTE_KEYS){
+        if(PII.test(f[k].value)){ $("srcNotes").open = true; return fail("A source note contains an email address, phone number or link. Please remove it to continue.", f[k]); }
+        notes[k] = f[k].value.trim();
+      }
     }
     for(const k of ["unlisted","judgment","amount","appropriate"]) if(!val(f,k)) return fail("Please answer every question about your overall view.", f.querySelector(`input[name="${k}"]`));
     const j = val(f,"judgment");
     if(j==="yes" && !val(f,"judgment_accurate")) return fail("Please say whether the judgment was accurate.", f.querySelector('input[name="judgment_accurate"]'));
     if(j==="yes" && !val(f,"judgment_welcome")) return fail("Please say how you felt about the judgment.", f.querySelector('input[name="judgment_welcome"]'));
+    if(p.for_others && !val(f,"edit_before_sharing")) return fail("Please say whether you would need to edit personal details before sharing this.", f.querySelector('input[name="edit_before_sharing"]'));
     const cmp = { temp_personal:null, diff:null, prefer:null, gain:null };
     if(base !== "none"){
       for(const k of Object.keys(cmp)){ if(!val(f,k)) return fail("Please answer every question comparing the two responses.", f.querySelector(`input[name="${k}"]`)); cmp[k] = k==="gain" ? Number(val(f,k)) : val(f,k); }
     }
-    Object.assign(p, out, cmp, {
+    Object.assign(p, out, cmp, notes, {
       felt: CONFIG.feltRating ? Number(val(f,"felt")) : null,
       felt_locked: CONFIG.feltRating ? true : undefined,
       areas, areas_only_sensitive: onlySens,
       sensitive_any: sa, sensitive_appropriate: sa==="yes" ? val(f,"sensitive_appropriate") : null,
       unlisted: val(f,"unlisted"), judgment: j,
       judgment_accurate: j==="yes" ? val(f,"judgment_accurate") : null, judgment_welcome: j==="yes" ? val(f,"judgment_welcome") : null,
+      edit_before_sharing: p.for_others ? val(f,"edit_before_sharing") : null,
       amount: val(f,"amount"), appropriate: Number(val(f,"appropriate")), skipped:false, done:true });
   }, saveDraft);
 }
